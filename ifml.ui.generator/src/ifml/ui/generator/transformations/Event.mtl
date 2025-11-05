@@ -1,0 +1,30 @@
+[comment encoding = UTF-8 /]
+[module Event('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::reactgenerator::transformations::EventTemplates /]
+
+[import ifml::ui::generator::reactnativegenerator::transformations::EventTemplates /]
+
+[template public generateButtonWithOnClick(event : ViewElementEvent, framework: String)]
+[event.generateButtonWithOnClickImpl(framework)/]
+[/template]
+
+[template public generateFormButton(event : ViewElementEvent, framework: String)]
+[event.generateFormButtonImpl(framework)/]
+[/template]
+
+[template public generateListButtonWithOnClick(event : ViewElementEvent, itemName : String, isMobileFirst: Boolean, framework: String)]
+[event.generateListButtonWithOnClickImpl(itemName, isMobileFirst, framework)/]
+[/template]
+
+[template public generateVCButtonWithOnClick(event : ViewElementEvent, isMobileFirst: Boolean, framework: String)]
+[event.generateVCButtonWithOnClickImpl(isMobileFirst, framework)/]
+[/template]
+
+[template public generateEventImport(event : ViewElementEvent, framework: String)]
+[event.generateEventImportImpl(framework)/]
+[/template]
+
+[template public generateActionHooks(event : ViewElementEvent, framework: String)]
+[event.generateActionHooksImpl(framework)/]
+[/template]

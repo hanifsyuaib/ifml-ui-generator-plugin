@@ -1,0 +1,47 @@
+[comment encoding = UTF-8 /]
+[module FormComponent('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::services::Watermark/]
+[import ifml::ui::generator::reactgenerator::components::form::FormComponentTemplates/]
+[import ifml::ui::generator::reactgenerator::components::form::FormComponentView/]
+
+[**
+ * Generate the file of a Form component
+ * @param formElement an IFML Form object, to be transformed into a component file
+ */]
+[template public generateFormComponent(formElement : Form, directoryName: String,selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim()) {
+	componentName: String = self.eClass().name + self.name.toPascalCase();
+}]
+[file ('src/' + directoryName + '/components/' + componentName + getFileExtension(framework), false)]
+[generateWatermark()/]
+[self.generateFormComponentImport(selectedTemplate, framework)/]
+
+const [componentName /] = ({ 
+	[for (dataBinding : DataBinding | formElement.getDataBindings()) separator(', ')]
+	[dataBinding.name.toCamelCase() /]
+	[if dataBinding.hasAnnotationWithText('Depend')]
+	, setSelected[dataBinding.getAnnotationWithText('Depend').text.tokenize()->at(2).toPascalCase()/]
+	[/if]
+	[if (formElement.inInteractionFlows->isEmpty())]
+	[else]
+	, set[formElement.inInteractionFlows.sourceInteractionFlowElement.ancestors(List).name.toPascalCase()/]DataVersion
+	[/if]
+	[for (event : ViewElementEvent | formElement.viewElementEvents)]
+	[for (navFlow : InteractionFlow | event.outInteractionFlows)]
+	[if (navFlow.targetInteractionFlowElement.oclIsKindOf(List))]
+	,  set[navFlow.targetInteractionFlowElement.name.toPascalCase() /]Params
+	[/if]
+	[/for]
+	[/for]
+	[/for] }) => {
+  [self.generateFormComponentHooks(selectedTemplate, isMobileFirst, framework)/]
+  return (
+	[self.generateFormComponentView(selectedTemplate, isMobileFirst, framework)/]
+  )
+}
+
+export default [componentName /]
+[/file]
+[/template]

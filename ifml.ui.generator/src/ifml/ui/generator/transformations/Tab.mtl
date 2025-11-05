@@ -1,0 +1,21 @@
+[comment encoding = UTF-8 /]
+[module Tab('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::reactgenerator::components::tab::TabComponent /]
+[import ifml::ui::generator::reactgenerator::containers::TabContainer /]
+[import ifml::ui::generator::reactgenerator::transformations::TabTemplates /]
+
+[template public generateTabImport(tabContainer: ViewContainer, selectedTemplate:String, framework: String) 
+post (trim()) {componentName : String = self.name.toPascalCase();}]
+[self.generateCommonImport(selectedTemplate, framework)/]
+[/template]
+
+[template public generateTab(tabContainer: ViewContainer, page : ViewContainer, directoryName: String, selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+post (trim())]
+[self.generateTabContainer(selectedTemplate, isMobileFirst, framework) /]
+[self.generateTabComponent(directoryName, selectedTemplate, isMobileFirst, framework) /]
+[for (tab: ViewContainer | self.eContents(ViewContainer))]
+	[tab.generateTabChildContainer(tabContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+[/for]
+[/template]

@@ -1,0 +1,161 @@
+[comment encoding = UTF-8 /]
+[module ComponentView('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop') 
+extends ifml::ui::generator::reactgenerator::components::list::ListComponentView]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::transformations::Field /]
+[import ifml::ui::generator::transformations::VisualizationAttribute /]
+
+[template public generateListComponentView(listElement : List,page : ViewContainer,selectedTemplate : String, isMobileFirst: Boolean, framework: String) overrides generateListComponentView
+? (self.name.startsWith('Report')){
+	singularName: String = self.name.tokenize()->at(2);
+	itemName: String = singularName.toCamelCase() + 'Item';
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+}]
+return (
+  <Layouts.ListComponentReportLayout
+    items={['['/][for (db : DataBinding | dataBindings->select(db | not db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')][db.name.toCamelCase()/][/for][']'/]}
+    itemsAttrs={['['/]
+		[for (db : DataBinding | dataBindings) separator(',\n')]
+			[for (va : VisualizationAttribute | db.getVizAttrs()) separator(',')]
+[va.generateVisAttrItem(framework) /]
+			[/for]
+		[/for]
+    [']'/]}
+  />
+)
+[/template]
+
+[template public generateListComponentView(listElement: List,page : ViewContainer,selectedTemplate : String, isMobileFirst: Boolean, framework: String) overrides  generateListComponentView
+? (self.name.startsWith('Chart')){
+	singularName: String = self.name.substring(7);
+    itemName: String = singularName.toCamelCase() + 'Item';
+    dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	chartType: String = self.annotations->asSequence()->first().text.tokenize(':')->first().toString();
+}]
+return (
+  <Layouts.ListComponent[chartType/]Layout
+	data={[dataBindings->first().name.toCamelCase() /]}
+	itemsAttrs={['['/]
+		[for (db : DataBinding | dataBindings) separator(',\n')]
+			[for (va : VisualizationAttribute | db.getVizAttrs()) separator(',')]
+[va.generateVisAttrItem(framework) /]
+			[/for]
+		[/for]
+    [']'/]}
+  />
+)
+[/template]
+
+[template public generateListComponentView(listElement: List,page : ViewContainer,selectedTemplate : String, isMobileFirst: Boolean, framework: String) overrides  generateListComponentView
+? (self.name.startsWith('List') and not isMobileFirst){
+	singularName: String = self.name.tokenize()->at(2);
+    itemName: String = singularName.toCamelCase() + 'Item';
+    dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+	searchFields: Sequence(SimpleField) = listElement.getSimpleFields()->select(str | str.name.contains('Search'));
+	filterFields: Sequence(SelectionField) = listElement.getSelectionFields()->select(str | str.name.contains('Filter'));
+	fields: Sequence(Field) = Sequence{listElement.getSimpleFields(), listElement.getSelectionFields()}->flatten();
+	validFields: Sequence(Field) = fields->reject(f | f.name.contains('Search') or f.name.contains('Filter'));
+}]
+return (
+  <Layouts.ListComponentCardLayout
+    items={['['/][for (db : DataBinding | dataBindings->select(db | not db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')][db.name.toCamelCase()/][/for][']'/]}
+	[if (self.checkBatchUpdateForm())]
+	itemId={itemId}
+	handleChange={handleChange}
+	[/if]
+	[if (self.checkBatchUpdateForm() and self.hasCheckboxField())]
+	selectedItems={selectedItems}
+	setSelectedItems={setSelectedItems}
+	[/if]
+	[if (self.name.contains('ListRow'))]isRow[/if]
+    [if (searchFields->notEmpty())]
+	isSearchable
+	[/if]
+	  [if (filterFields->notEmpty())]
+	  filterFields={['['/]
+	    [for (filterField : SelectionField | filterFields) separator(', ')]
+[filterField.generateFilterFieldItem(selectedTemplate, isMobileFirst, framework)/]
+		[/for]
+	  [']'/]}
+	  [/if]
+	itemsAttrs={['['/]
+	   [if self.hasCheckboxField()]
+       {
+          id: "checkbox",
+          condition: "",
+          label: "",
+          featureName: "checkbox",
+          editable: false,
+        },
+       [/if]
+       [for (db : DataBinding | dataBindings) separator(',\n')]
+        [for (v : ViewComponentPart | db.getVizAttrsAndFields()) separator(',')]
+[v.generateVizAttrAndFieldItem(selectedTemplate, isMobileFirst, framework)/]
+        [/for]
+       [/for]
+[']'/]}
+    itemsEvents={([itemName /]) => ['['/]
+	  [for (event : ViewElementEvent | events) separator(',\n')]
+	  [if not event.eClass().name.contains('Submit')]
+      [event.generateListButtonWithOnClick(itemName, isMobileFirst, framework) /]
+	  [/if]
+      [/for]
+	[']'/]}
+  />
+)	
+[/template]
+
+[template public generateListComponentView(listElement : List,page : ViewContainer, selectedTemplate : String, isMobileFirst: Boolean, framework: String) overrides generateListComponentView
+? (isMobileFirst) {
+	singularName: String = self.name.tokenize()->at(2);
+    itemName: String = singularName.toCamelCase() + 'Item';
+    dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	event: ViewElementEvent = self.getViewElementEvents()->first();
+	navFlow: NavigationFlow = event.getNavFlow();
+paramBinding: Sequence(ParameterBinding) = navFlow.getParamBinding();
+}]
+return (
+  <Layouts.ListComponentCardLayoutMobileFirst
+    items={[for (db : DataBinding | dataBindings->select(db | not db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')][db.name.toCamelCase()/][/for]}
+	[if (self.checkBatchUpdateForm())]
+	itemId={itemId}
+	handleChange={handleChange}
+	[/if]
+	[if (self.checkBatchUpdateForm() and self.hasCheckboxField())]
+	selectedItems={selectedItems}
+	setSelectedItems={setSelectedItems}
+	[/if]
+    itemsAttrs={['['/]
+	   [if self.hasCheckboxField()]
+       {
+          id: "checkbox",
+          condition: "",
+          label: "",
+          featureName: "checkbox",
+          editable: false,
+        },
+       [/if]
+       [for (db : DataBinding | dataBindings) separator(',\n')]
+        [for (v : ViewComponentPart | db.getVizAttrsAndFields()) separator(',')]
+[v.generateVizAttrAndFieldItem(selectedTemplate, isMobileFirst, framework)/]
+        [/for]
+       [/for]
+[']'/]}
+	[let target : ViewElement = navFlow.targetInteractionFlowElement]
+	[let parameterBindingGroup: Sequence(ParameterBinding) = event.getNavFlow().getParamBinding()]
+	[let param: String = paramBinding->first().targetParameter.name.toCamelCase()]
+	onClick={([itemName /]) => [target.generateURI(itemName, parameterBindingGroup, isMobileFirst)/]}
+	[/let]
+	[/let]
+	[/let]
+  />
+)	
+[/template]
+
+[template protected generateURI(target: ViewElement, itemName:String, parameterBindingGroup: Sequence(ParameterBinding), isMobileFirst: Boolean) post(trim())]
+`[if isMobileFirst]/mobile[/if][target.getAnnotationText().replaceLink(parameterBindingGroup, itemName) /]`
+[/template]

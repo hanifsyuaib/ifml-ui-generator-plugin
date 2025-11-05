@@ -1,0 +1,38 @@
+[module ListUtils('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[query public checkBatchUpdateForm(listElement : List) : Boolean = not (listElement.getDataBindings()->isEmpty() or 
+Sequence{listElement.getSimpleFields(), listElement.getSelectionFields()}->flatten()->reject(f | f.name.contains('Search') or f.name.contains('Filter'))->isEmpty())/]
+[query public getLists(list: List) : Sequence(ViewElement)  = 
+if self.oclIsTypeOf(ModifiedList) then
+Sequence {self.oclAsType(ModifiedList).modifies, self.oclAsType(ViewElement)}
+else
+Sequence {self.oclAsType(ViewElement)} endif/]
+[query public hasParameterGroupBy(listElement : List) : Boolean = 
+	listElement.getDataBindings()->exists(db | db.getParameter()
+		->select(p | p.direction.toString()='out' or p.direction.toString()='inout')
+		->exists(p | p.annotations->exists(a | a.text.contains('GroupBy'))))
+/]
+[query public getParameterGroupByName(listElement : List) : String = 
+	listElement.getDataBindings()
+	    ->collect(db | db.getParameter())->flatten()
+	    ->select(p |
+	      (p.direction.toString() = 'out' or p.direction.toString() = 'inout') and
+	      p.annotations->exists(a | a.text.contains('GroupBy'))
+	    )->first().name
+/]
+[query public hasParameterGroupBy(db : DataBinding) : Boolean =
+  db.getParameter()
+	->select(p | p.direction.toString() = 'out' or p.direction.toString() = 'inout')
+    ->exists(p | p.annotations->exists(a | a.text.contains('GroupBy')))
+/]
+
+[query public checkWindowWithForm(listElement : List) : Boolean =
+    let events : Sequence(ViewElementEvent) = self.getViewElementEvents() in
+    events->exists(event : ViewElementEvent |
+        let nav : NavigationFlow = event.getNavFlow() in
+        nav.targetInteractionFlowElement.oclIsKindOf(IFMLWindow) and
+        nav.targetInteractionFlowElement.oclAsType(IFMLWindow).eAllContents()->select(e | e.oclIsKindOf(Form))->notEmpty()
+    )
+/]

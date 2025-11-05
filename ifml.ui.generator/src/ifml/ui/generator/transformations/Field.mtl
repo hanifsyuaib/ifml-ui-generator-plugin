@@ -1,0 +1,42 @@
+[comment encoding = UTF-8 /]
+[module Field('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::reactgenerator::transformations::FieldTemplates /]
+
+[import ifml::ui::generator::reactnativegenerator::transformations::FieldTemplates /]
+
+[template public generateSimpleField(simpleField: SimpleField, formElement: Form, selectedTemplate: String, isMobileFirst: Boolean, framework: String)]
+[if (simpleField.annotations->notEmpty() and simpleField.annotations.text.contains('Multiple')->count(true)>0)]
+[comment]Generate Simple Fields for Multi Select[/comment]
+[self.generateMultiSelectionField(formElement, selectedTemplate, isMobileFirst, framework)/]
+[else]
+[if (simpleField.annotations->notEmpty() and simpleField.annotations.text.contains('MultiFile')->count(true)>0)]
+[comment]Generate Simple Fields for Multi File Upload[/comment]
+[self.generateMultiFileField(formElement, selectedTemplate, isMobileFirst, framework)/]
+[else]
+[if (simpleField.annotations->notEmpty() and simpleField.annotations.text.contains('File')->count(true)>0)]
+[comment]Generate Simple Fields for File Upload[/comment]
+[self.generateFileField(formElement, selectedTemplate, isMobileFirst, framework)/]
+[else]
+[comment]Generate Simple Fields for Other Type[/comment]
+[self.generateOtherSimpleField(formElement, selectedTemplate, isMobileFirst, framework)/]
+[/if]
+[/if]
+[/if]
+[/template]
+
+[template public generateSelectionField(selectionField: SelectionField, formElement: Form, selectedTemplate: String, isMobileFirst: Boolean, framework: String)]
+[self.generateSelectionFieldImpl(formElement, selectedTemplate, isMobileFirst, framework)/]
+[/template]
+
+[template public generateFilterFieldItem(selectionField: SelectionField, selectedTemplate: String, isMobileFirst: Boolean, framework: String)]
+[self.generateFilterFieldItemImpl(selectedTemplate, isMobileFirst, framework)/]
+[/template]
+
+[template public generateVizAttrAndFieldItem(v: ViewComponentPart, selectedTemplate: String, isMobileFirst: Boolean, framework: String)]
+[self.generateVizAttrAndFieldItemImpl(selectedTemplate, isMobileFirst, framework)/]
+[/template]
+
+[template public generateFieldImport(vc: Sequence(ViewElement), selectedTemplate: String, isMobileFirst: Boolean, framework: String)]
+[generateFieldImportImpl(vc, selectedTemplate, isMobileFirst, framework)/]
+[/template]

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<site>
+   <feature url="features/ifml.ui.generator.feature_3.5.13.202501141248.jar" id="ifml.ui.generator.feature" version="3.5.13.202501141248">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <feature url="features/ifml.ui.generator.feature_3.5.14.202502131834.jar" id="ifml.ui.generator.feature" version="3.5.14.202502131834">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <feature url="features/ifml.ui.generator.feature_3.6.0.202503011203.jar" id="ifml.ui.generator.feature" version="3.6.0.202503011203">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <feature url="features/ifml.ui.generator.feature_3.7.0.202503121338.jar" id="ifml.ui.generator.feature" version="3.7.0.202503121338">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <feature url="features/ifml.ui.generator.feature_3.7.1.202503151238.jar" id="ifml.ui.generator.feature" version="3.7.1.202503151238">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <feature url="features/ifml.ui.generator.feature_3.8.0.202503241353.jar" id="ifml.ui.generator.feature" version="3.8.0.202503241353">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <feature url="features/ifml.ui.generator.feature_3.9.0.202504151449.jar" id="ifml.ui.generator.feature" version="3.9.0.202504151449">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <feature url="features/ifml.ui.generator.feature_3.10.0.202504231341.jar" id="ifml.ui.generator.feature" version="3.10.0.202504231341">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <feature url="features/ifml.ui.generator.feature_3.11.0.202505272103.jar" id="ifml.ui.generator.feature" version="3.11.0.202505272103">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <feature url="features/ifml.ui.generator.feature_3.11.1.202505281133.jar" id="ifml.ui.generator.feature" version="3.11.1.202505281133">
+      <category name="IFML UI Generator"/>
+   </feature>
+   <category-def name="IFML UI Generator" label="IFML UI Generator">
+      <description>
+         UI Generator from IFML Model.
+      </description>
+   </category-def>
+</site>

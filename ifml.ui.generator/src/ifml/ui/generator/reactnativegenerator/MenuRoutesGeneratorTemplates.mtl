@@ -1,0 +1,57 @@
+[comment encoding = UTF-8 /]
+[module MenuRoutesGeneratorTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://org/eclipse/emf/ecp/view/categorization/model', 'http://www.omg.org/spec/20130218/core', 'http://www.w3.org/XML/1998/namespace')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateCommonImportRoutes(aisco : InteractionFlowModel, framework: String) 
+? (framework.equalsIgnoreCase('React Native'))]
+[file ('src/routes' + getFileExtension(framework), false)]
+import commonRoutes from "./commons/routes";
+import staticPageRoutes from "./staticPage/routes";[/file]
+[/template]
+
+[template public generateImportRoutes(directoryName : String, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())]
+[file ('src/routes' + getFileExtension(framework), true)]
+import [directoryName /]Routes from "./[directoryName /]/routes";[/file]
+[/template]
+
+
+[template public generateCommonRoutes(aisco : InteractionFlowModel, framework: String) 
+? (framework.equalsIgnoreCase('React Native'))]
+[file ('src/routes' + getFileExtension(framework), true)]
+
+const GlobalRoutes = () => {
+  const router = ['['/]
+	...commonRoutes,
+	...staticPageRoutes,[/file]
+[/template]
+
+[template public generateRoutes(directoryName : String, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())]
+[file ('src/routes' + getFileExtension(framework), true)]
+	...[directoryName /]Routes, [/file]
+[/template]
+
+[template public generateMobileRoutes(aisco : InteractionFlowModel, framework: String) 
+? (framework.equalsIgnoreCase('React Native'))]
+[file ('src/routes' + getFileExtension(framework), true)]
+  ]
+  return router
+}
+
+const MobileRoutes = () => {
+  const router = ['['/] 
+    ...commonMobileRoutes, [/file]
+[/template]
+
+[template public generateExportRoutes(aisco : InteractionFlowModel, framework: String) 
+? (framework.equalsIgnoreCase('React Native'))]
+[file ('src/routes' + getFileExtension(framework), true)]
+  ]
+  return router
+}
+
+export {GlobalRoutes, MobileRoutes}
+[/file]
+[/template]

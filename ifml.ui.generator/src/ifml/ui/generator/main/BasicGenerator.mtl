@@ -1,0 +1,118 @@
+[comment encoding = UTF-8 /]
+[module BasicGenerator('http://www.eclipse.org/uml2/5.0.0/UML', 'http://org/eclipse/emf/ecp/view/categorization/model', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::SelectedFeatConstGenerator /]
+[import ifml::ui::generator::transformations::ViewContainer /]
+[import ifml::ui::generator::transformations::Action /]
+[import ifml::ui::generator::nav::Menus/]
+[import ifml::ui::generator::nav::Routes/]
+[import ifml::ui::generator::services::Watermark/]
+[import ifml::ui::generator::services::FeatureModuleOrderer/]
+
+[template public generateBasic(viewContainer : ViewContainer, selectedTemplate : String, framework : String){
+	directoryName: String = self.name.toCamelCase();
+	endpoint: String = self.name.toLower().replaceAll(' ', '-');
+	isMobileFirst: Boolean = not self.annotations->asSequence()->isEmpty() and self.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst');
+	usesRequireAuth: Boolean = self.eContents(ViewContainer)->exists(vc | vc.eInverse(Viewpoint)->notEmpty());
+}]
+[setCurrentFeature(self.name)/]
+[self.generateBodyConstant()/]
+[comment]
+=======================================================================================
+CONTAINERS
+- contains files representing pages within the website 
+- generated under `src/[featureName]/containers/[pageName][fileExtension]`
+=======================================================================================
+[/comment]
+[if (directoryName.equalsIgnoreCase('home'))]
+	[file ('src/' + directoryName + '/containers/' + self.name.toPascalCase() + getFileExtension(framework), false)]
+[self.generateHomePage(framework)/]
+    [/file]
+[else]
+[for (page : ViewContainer | self.eContents(ViewContainer))]
+	[setCurrentPage(page.name)/]
+	[file ('src/' + directoryName + '/containers/' + page.name.toPascalCase() + getFileExtension(framework), false)]
+[generateWatermark()/]
+[self.generateViewContainer(directoryName, selectedTemplate, isMobileFirst, framework)/]
+    [/file]
+	[for (dataBinding : DataBinding | page.getDataBindings())]
+[generateWatermark()/]
+	[dataBinding.generateGetService(directoryName, framework) /]
+	[/for]
+[/for]
+[/if]
+[comment] 
+=======================================================================================
+SERVICES
+- contains files responsible for making api calls to backend
+- generated under `src/[featureName]/services/[serviceName].js`
+=======================================================================================
+[/comment]
+[for (action : IFMLAction | self.getAction())]
+[generateWatermark()/]
+[action.generateActionService(directoryName, action.name.toLower().tokenize(' ')->first(), framework) /]
+[/for]
+
+[comment] 
+=======================================================================================
+ROUTES
+- contains file responsible for assigning routes
+- generated under `src/[featureName]/routes[fileExtension]`
+=======================================================================================
+[/comment]
+[file ('src/' + directoryName + '/routes' + getFileExtension(framework), false)]
+[generateWatermark()/]
+[self.generateRoute(directoryName, isMobileFirst, framework) /]
+[/file]
+[/template]
+
+[template public generateBasicModule(moduleDefinition : ModuleDefinition, selectedTemplate : String, framework : String){
+	directoryName: String = self.name.toCamelCase();
+	endpoint: String = self.name.toLower().replaceAll(' ', '-');
+	isMobileFirst: Boolean = not self.annotations->asSequence()->isEmpty() and self.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst')
+}]
+[setCurrentFeature(self.name)/]
+
+[comment]
+=======================================================================================
+CONTAINERS
+- contains files representing pages within the website 
+- generated under `src/[featureName]/containers/[pageName][fileExtension]`
+=======================================================================================
+[/comment]
+[for (page : ViewContainer | self.eContents(ViewContainer))]
+	[setCurrentPage(page.name)/]
+	[file ('src/' + directoryName + '/containers/' + page.name.toPascalCase() + getFileExtension(framework), false)]
+[generateWatermark()/]
+[self.generateViewContainer(directoryName, selectedTemplate, isMobileFirst, framework)/]
+    [/file]
+	[for (dataBinding : DataBinding | page.getDataBindings())]
+[generateWatermark()/]
+	[dataBinding.generateGetService(directoryName, framework) /]
+	[/for]
+[/for]
+[comment] 
+=======================================================================================
+SERVICES
+- contains files responsible for making api calls to backend
+- generated under `src/[featureName]/services/[serviceName].js`
+=======================================================================================
+[/comment]
+[for (action : IFMLAction | self.getAction())]
+[generateWatermark()/]
+[action.generateActionService(directoryName, action.name.toLower().tokenize(' ')->first(), framework) /]
+[/for]
+
+[comment] 
+=======================================================================================
+ROUTES
+- contains file responsible for assigning routes
+- generated under `src/[featureName]/routes[fileExtension]`
+=======================================================================================
+[/comment]
+[file ('src/' + directoryName + '/routes' + getFileExtension(framework), false)]
+[generateWatermark()/]
+[self.generateRoute(directoryName, isMobileFirst, framework) /]
+[/file]
+[/template]

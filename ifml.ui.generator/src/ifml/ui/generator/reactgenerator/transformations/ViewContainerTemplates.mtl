@@ -1,0 +1,69 @@
+[comment encoding = UTF-8 /]
+[module ViewContainerTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateCommonHooks(viewContainer: ViewContainer, selectedTemplate: String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React'))
+{
+	viewElements: Sequence(ViewElement) = self.getViewElements();
+	pageName : String = viewContainer.name;
+	parameters: Set(String) = self.inInteractionFlows.parameterBindingGroup.parameterBindings.targetParameter.name.toCamelCase()->asSet()
+}]
+const [pageName.toPascalCase() /] = props => {
+[if (parameters->size() > 0)]
+  const { [for (param : String | parameters) separator (', ')][ param /][/for] } = useParams()
+[/if]
+[if (viewElements->exists(x|x.isInType('List')) or viewElements->exists(x|x.hasAnnotationWithText('Tab')) or self.eInverse(Viewpoint)->notEmpty())]
+  const { checkPermission } = useAuth();
+[/if]
+  const ['[isLoading, setIsLoading]'/] = useState({
+[for (selfContent : ViewElement | viewElements->select(x|not x.isType('IFMLWindow'))) after ('\n')]
+	[selfContent.name.toCamelCase()/]: false,
+[/for]
+  });
+  [if not isMobileFirst]
+  const { setTitle } = useContext(HeaderContext);
+  [/if]
+  [if not isMobileFirst]
+
+  useEffect(() => {
+    setTitle("[pageName/]")
+  }, ['[]'/]);
+  [/if]
+
+[/template]
+
+[template public generateCommonImport(viewContainer: ViewContainer, selectedTemplate: String, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+import React, { useEffect, useState, useContext} from 'react'
+import { Button, Spinner } from "@/commons/components"
+import * as Layouts from '@/commons/layouts';
+import { Link } from "react-router";
+import { useParams } from "@/commons/hooks/useParams"
+import { HeaderContext } from "@/commons/components"
+[/template]
+
+[template public generateVariationElementImportOnce(viewContainer: ViewContainer, viewElements: Sequence(ViewElement), isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[if (viewElements->exists(x|x.isInType('List')) or viewElements->exists(x|x.hasAnnotationWithText('Tab')))] 
+import { useNavigate } from "react-router";
+[elseif (viewElements->exists(x|x.isInType('Form')))]
+import { useSearchParams } from "react-router";
+[/if]
+[if (viewElements->exists(x|x.isInType('List')) or viewElements->exists(x|x.hasAnnotationWithText('Tab')) or self.eInverse(Viewpoint)->notEmpty())]
+import { useAuth } from '@/commons/auth';
+[/if]
+[if isMobileFirst]
+[if (self.eContainer().eContainer().siblings(IFMLMenu)->exists(m | m.eAllContents(NavigationFlow)->exists(n | n.targetInteractionFlowElement = self)))]
+import BottomNavigationMenu from '@/commons/components/BottomNavigationMenu';
+[/if]
+[let events: Sequence(ViewElementEvent) = self.getViewElementEvents()]
+[for (e : ViewElementEvent | events)]
+[if (e.outInteractionFlows.targetInteractionFlowElement)->filter(IFMLAction)->notEmpty()]
+import [e.outInteractionFlows.targetInteractionFlowElement.name.toCamelCase()/] from '../services/[e.outInteractionFlows.targetInteractionFlowElement.name.toCamelCase()/]'
+[/if]
+[/for]
+[/let]
+[/if]
+[/template]

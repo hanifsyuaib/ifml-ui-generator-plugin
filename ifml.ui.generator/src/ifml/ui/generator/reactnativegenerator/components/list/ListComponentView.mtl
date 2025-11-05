@@ -1,0 +1,57 @@
+[comment encoding = UTF-8 /]
+[module ListComponentView('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::transformations::Window /]
+[import ifml::ui::generator::transformations::Field /]
+
+[template public generateListComponentView(listElement : List, page : ViewContainer, selectedTemplate: String, isMobileFirst: Boolean, framework: String){
+	singularName: String = self.name.tokenize()->at(2);
+	itemName: String = singularName.toCamelCase() + 'Item';
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+	searchFields: Sequence(SimpleField) = listElement.getSimpleFields()->select(str | str.name.contains('Search'));
+	filterFields: Sequence(SelectionField) = listElement.getSelectionFields()->select(str | str.name.contains('Filter'));
+    fields: Sequence(Field) = Sequence{listElement.getSimpleFields(), listElement.getSelectionFields()}->flatten();
+	validFields: Sequence(Field) = fields->reject(f | f.name.contains('Search') or f.name.contains('Filter'))
+}]
+return (
+  <TableRow index={index}> 
+  [for (db : DataBinding | dataBindings) separator('\n')]
+  [for (va : VisualizationAttribute | db.getVizAttrs()) separator('')]
+    <TableCell [if va.annotations->notEmpty()][va.annotations.text /][/if]>
+      {[itemName/]?.[va.featureConcept.name /]}
+    </TableCell>
+  [/for]
+  [/for]
+    <Flex justifyContent={"center"}>
+      <Menu
+        placement="bottom right"
+        trigger={(triggerProps) => {
+          return (
+            <Pressable {...triggerProps}>
+              <Icon
+                as={Entypo}
+                name="dots-three-vertical"
+                size={4}
+                color={"#333333"}
+              />
+            </Pressable>
+          );
+          }}
+        >
+    [for (event : ViewElementEvent | events) separator('\n')]
+    [if not event.eClass().name.contains('Submit')]
+        [event.generateListButtonWithOnClick(itemName, isMobileFirst, framework) /]
+    [/if]
+    [/for]
+      </Menu>
+    </Flex>
+[for (window : IFMLWindow | page.eAllContents(IFMLWindow))]
+    [self.generateModal(window, selectedTemplate, itemName, singularName, framework)/]
+[/for]
+  </TableRow>
+)
+[/template]

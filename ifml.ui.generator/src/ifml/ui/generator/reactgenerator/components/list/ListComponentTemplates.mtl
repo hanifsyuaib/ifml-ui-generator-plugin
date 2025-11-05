@@ -1,0 +1,107 @@
+[comment encoding = UTF-8 /]
+[module ListComponentTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::transformations::Window /]
+[import ifml::ui::generator::transformations::Field /]
+
+[template public generateListComponentImport(listElement : List, page: ViewContainer, selectedTemplate : String, framework: String)]
+import React from 'react';
+import { Link, useNavigate } from "react-router";
+import { useParams } from "@/commons/hooks/useParams"
+import { useAuth } from '@/commons/auth';
+import { Button, Modal,Spinner } from '@/commons/components';
+[if self.getViewElementEvents()->any(event | event.name.contains('Detail')) <> null ]
+import { isMobile } from '@/commons/utils/responsive';
+[/if]
+[for (window : IFMLWindow | page.eAllContents(IFMLWindow))]
+[window.generateWindowImport(framework)/]
+[for (event : ViewElementEvent | window.getViewElementEvents())]
+[event.generateEventImport(framework)/]
+[/for]
+[/for]
+import * as Layouts from "@/commons/layouts";
+[/template]
+
+[template public generateListComponentHooks(listElement : List, page : ViewContainer,selectedTemplate : String, isMobileFirst: Boolean, framework: String){
+	singularName: String = self.name.tokenize()->at(2);
+	itemName: String = singularName.toCamelCase() + 'Item';
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents()
+}]
+const { checkPermission } = useAuth();
+[for (event : ViewElementEvent | self.getViewElementEvents())]
+	[let nav : NavigationFlow = event.getNavFlow()]
+		[if (nav.targetInteractionFlowElement.oclIsKindOf(IFMLWindow))]
+const ['[selected'/][nav.targetInteractionFlowElement.name.toPascalCase()/], setSelected[nav.targetInteractionFlowElement.name.toPascalCase()/][']'/] = React.useState(null);
+		[/if]
+	[/let]
+[/for]
+[if events->any(event | event.name.contains('Detail')) <> null ]
+	[let target : ViewContainer = self.getViewElementEvents()->any(event | event.name.contains('Detail')).getNavFlow().targetInteractionFlowElement]
+		[if (target.annotations.text.tokenize(':')->size() > 2)]
+	const { [for (s: String| target.annotations.text.tokenize(':'))]
+				[if (not(s.startsWith('/')))]
+					[if (s.endsWith('/'))]
+[s.replace('/.*',', ')/][/if][/if][/for] } = useParams();
+		[/if]
+	[/let]
+const navigate = useNavigate();
+const detail = async ([itemName /]) => {
+  isMobile() && navigate([listElement.generateActionDetailPath(itemName, isMobileFirst) /]);
+};
+[elseif (not events->isEmpty())]  
+  [if (not self.getParameter()->isEmpty())]
+	const { [for (p : IFMLParameter | self.getParameter()->filterParameterType('inout')) separator (', ')]
+	[p.name.toCamelCase()/][/for] } = useParams();
+  [/if]
+[/if]
+[for (window : IFMLWindow | page.eContents(IFMLWindow))]
+[window.generateWindowHooks(singularName, selectedTemplate, false, isMobileFirst, framework)/]
+[/for]
+[/template]
+
+[template protected generateActionDetailPath(listElement : List, itemName : String, isMobileFirst: Boolean) {
+        eventDetail: ViewElementEvent = self.getViewElementEvents()->any(event | event.name.contains('Detail'));
+}]
+[let target : ViewContainer = eventDetail.getNavFlow().targetInteractionFlowElement]
+[let parameterBindingGroup: Sequence(ParameterBinding) = eventDetail.getNavFlow().getParamBinding()]
+[let param: String = target.getAnnotationText().tokenize(':')->last()]
+`[if isMobileFirst]/mobile[/if][target.getAnnotationText().replaceLink(parameterBindingGroup, itemName) /]`
+[/let]
+[/let]
+[/let]
+[/template]
+
+[template public generateFormModalComponentImport(listElement : List, page: ViewContainer, selectedTemplate : String, framework: String){
+	forms: Sequence (Form) = self.eAllContents(Form);
+	singularName: String = self.name.tokenize()->at(2);
+}]
+import React from 'react';
+import { Link} from "react-router";
+import { useNavigate, useSearchParams } from "react-router"
+import { useAuth } from '@/commons/auth';
+[generateFieldImport(forms, selectedTemplate, false, framework)/]
+[if self.getViewElementEvents()->any(event | event.name.contains('Detail')) <> null ]
+import { isMobile } from '@/commons/utils/responsive';
+[/if]
+import {
+  ALLOWED_PERMISSIONS,
+  findAllowedPermission,
+} from "@/commons/constants/allowedPermission";
+import cleanFormData from "@/commons/utils/cleanFormData";
+import { notifyError, notifySuccess} from "@/commons/utils/toaster";
+[for (window : IFMLWindow | page.eAllContents(IFMLWindow))]
+[window.generateWindowImport(framework)/]
+[for (event : ViewElementEvent | window.getViewElementEvents())]
+[event.generateEventImport(framework)/]
+[/for]
+[for (form : Form | page.eAllContents(Form))]
+[for (event : ViewElementEvent | form.getViewElementEvents())]
+[event.generateEventImport(framework)/]
+[/for]
+[/for]
+[/for]
+import * as Layouts from "@/commons/layouts";
+[/template]

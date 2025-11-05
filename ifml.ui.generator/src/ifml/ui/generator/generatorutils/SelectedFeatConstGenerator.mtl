@@ -1,0 +1,16 @@
+[comment encoding = UTF-8 /]
+[module SelectedFeatConstGenerator('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateBodyConstant(vc : ViewContainer) post (trim()) ]
+[file ('src/commons/utils/isSelectedFeature.js', true)]
+[if (self.isType('Delta'))]
+"[self.oclAsType(Delta).uses.name/]",
+"[vc.name/]",
+[else]
+"[vc.name/]",
+[/if]
+[if vc.name.equalsIgnoreCase('home')]]))[/if]
+[/file]
+[/template]

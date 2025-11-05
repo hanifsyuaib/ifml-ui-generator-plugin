@@ -1,0 +1,11 @@
+[comment encoding = UTF-8 /]
+[module BatchUpdate('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::reactgenerator::components::list::BatchUpdateComponent /]
+[import ifml::ui::generator::reactgenerator::containers::BatchUpdateContainer /]
+
+[template public generateBatchUpdate(list : List, page : ViewContainer, directoryName: String, selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+post (trim())]
+[self.generateBatchUpdateContainer(page, selectedTemplate, isMobileFirst, framework) /]
+[self.generateBatchUpdateComponent(page, directoryName, selectedTemplate, isMobileFirst, framework) /]
+[/template]

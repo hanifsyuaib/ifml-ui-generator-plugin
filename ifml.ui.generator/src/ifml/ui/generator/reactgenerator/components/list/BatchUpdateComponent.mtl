@@ -1,0 +1,54 @@
+[comment encoding = UTF-8 /]
+[module BatchUpdateComponent('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::services::Watermark/]
+[import ifml::ui::generator::reactgenerator::components::list::ListComponent/]
+[import ifml::ui::generator::reactgenerator::components::list::BatchUpdateComponentTemplates/]
+[import ifml::ui::generator::reactgenerator::components::list::BatchUpdateComponentView/]
+
+[**
+ * Generate the file of a BatchUpdate component
+ * @param listElement an IFML List object, to be transformed into a wrapper for List component
+ */]
+[template public generateBatchUpdateComponent(listElement : List, page: ViewContainer, directoryName: String,selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim()) 
+{
+	singularName: String = self.name.tokenize()->at(2);
+	componentName: String = singularName + self.name.selectListType();
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents()
+}]
+[file ('src/' + directoryName + '/components/' + componentName + 'Form' + getFileExtension(framework), false)]
+[generateWatermark()/]
+[self.generateBatchUpdateComponentImport(selectedTemplate, framework)/]
+
+const [componentName + 'Form'/] = ({ 
+	[for (dataBinding : DataBinding | listElement.getDataBindings()) separator(', ')]
+	[dataBinding.name.toCamelCase() /]
+	[if dataBinding.hasAnnotationWithText('Depend')]
+	, setSelected[dataBinding.getAnnotationWithText('Depend').text.tokenize()->at(2).toPascalCase()/]
+	[/if]
+	[if (listElement.inInteractionFlows->isEmpty())]
+	[else]
+	, set[listElement.inInteractionFlows.sourceInteractionFlowElement.ancestors(List).name.toPascalCase()/]DataVersion
+	[/if]
+	[/for]
+	, edited
+	, itemId
+	, handleChange
+	, selectedItems
+	, setSelectedItems
+	, isLoading }) => {
+  [self.generateBatchUpdateComponentHooks(selectedTemplate, isMobileFirst, framework)/]
+  return (
+  [self.generateBatchUpdateComponentView(page, directoryName, selectedTemplate, isMobileFirst, framework)/]
+  [self.generateListComponent(page, directoryName, selectedTemplate, isMobileFirst, framework) /]
+  )
+}
+
+export default [componentName + 'Form'/]
+[/file]
+[/template]
+

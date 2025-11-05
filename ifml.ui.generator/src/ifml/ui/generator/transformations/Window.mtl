@@ -1,0 +1,37 @@
+[comment encoding = UTF-8 /]
+[module Window('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::reactgenerator::transformations::WindowTemplates /]
+
+[import ifml::ui::generator::reactnativegenerator::transformations::WindowTemplates /]
+
+[template public generateWindowImport(window: IFMLWindow, framework: String)
+{
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+}]
+[self.generateServiceImport(dataBindings, framework)/]
+[/template]
+
+[template public generateWindowHooks(window : IFMLWindow, singularName : String, selectedTemplate : String, isItemComponent: Boolean, isMobileFirst: Boolean, framework: String)
+post (trim())
+{
+	params: Sequence(IFMLParameter) = self.getParameter();
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	forms: Sequence (Form) = self.eAllContents(Form);
+}]
+[self.generateState(dataBindings, framework)/]
+[self.generateModalClick(selectedTemplate, isMobileFirst, forms, framework)/]
+[self.generateModalClick(singularName, isMobileFirst, framework)/]
+[self.generateUseEffect(dataBindings, forms, framework)/]
+[/template]
+
+[template public generateModal(detailElement : ViewElement,page : ViewContainer,selectedTemplate : String, framework: String)]
+[for (window : IFMLWindow | page.eAllContents(IFMLWindow))]
+[self.generateModalView(detailElement, page, selectedTemplate, framework)/]
+[/for]
+[/template]
+
+[template public generateModal(window : IFMLWindow, selectedTemplate : String, itemName : String,singularName : String, framework: String)]
+[self.generateModalView(selectedTemplate, itemName, singularName, framework)/]
+[/template]

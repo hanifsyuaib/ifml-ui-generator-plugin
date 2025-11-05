@@ -1,0 +1,27 @@
+[comment encoding = UTF-8 /]
+[module VisualizationAttributeTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::services::tokenizeAction /]
+
+[template public generateVizAttrImpl(va: VisualizationAttribute,content: Bag(String), framework: String)
+? (framework.equalsIgnoreCase('React Native')) post (trim())]
+      <VisualizationAttr
+        label="[va.name /]"
+        content={[content.toCamelCase() /]?.[va.featureConcept.name /]}
+        [if va.annotations->notEmpty()][va.annotations.text /][/if]
+      />
+[/template]
+
+[template public generateVizAttrImpl(va: VisualizationAttribute,content: String, framework: String)
+? (framework.equalsIgnoreCase('React Native')) post (trim())]
+      <VisualizationAttr
+        label="[va.name /]"
+        content={[content.toCamelCase() /]?.[va.featureConcept.name /]}
+        [if va.annotations->notEmpty()][va.annotations.text /][/if]
+      />
+[/template]
+
+[template public generateVisAttrItemImpl(va: VisualizationAttribute, framework: String)
+? (framework.equalsIgnoreCase('React Native'))]
+
+[/template]

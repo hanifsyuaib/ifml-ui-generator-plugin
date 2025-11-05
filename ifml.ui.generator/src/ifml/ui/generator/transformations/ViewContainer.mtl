@@ -1,0 +1,67 @@
+[comment encoding = UTF-8 /]
+[module ViewContainer('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils/]
+[import ifml::ui::generator::transformations::List/]
+[import ifml::ui::generator::transformations::Tab/]
+[import ifml::ui::generator::transformations::Detail/]
+[import ifml::ui::generator::transformations::Form/]
+[import ifml::ui::generator::reactgenerator::transformations::ViewContainerTemplates/]
+[import ifml::ui::generator::reactgenerator::transformations::ViewContainerView/]
+
+[import ifml::ui::generator::reactnativegenerator::transformations::ViewContainerTemplates/]
+[import ifml::ui::generator::reactnativegenerator::transformations::ViewContainerView/]
+
+[template public generateViewContainer(viewContainer: ViewContainer, directoryName: String, selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+{
+	viewElements: Sequence(ViewElement) = self.getViewElements();
+}]
+[if (viewElements->isEmpty())]
+[self.generateBlankPage(framework)/]
+[else]
+[self.generateImport(selectedTemplate, isMobileFirst, framework)/]
+
+[self.generateHooks(selectedTemplate, isMobileFirst, framework)/]
+[self.generateViewContainerView(directoryName, selectedTemplate, isMobileFirst, framework)/]
+[/if]
+[/template]
+
+[template public generateHomePage(viewContainer: ViewContainer, framework: String)]
+[self.generateHomePageView(framework)/]
+[/template]
+
+[template public generateImport(viewContainer: ViewContainer, selectedTemplate: String, isMobileFirst: Boolean, framework: String) post (trim()) 
+{
+	viewElements: Sequence(ViewElement) = self.getViewElements();
+	viewContainers: Sequence(ViewContainer) = self.eContents(ViewContainer);
+}]
+[self.generateCommonImport(selectedTemplate, framework)/]
+[self.generateVariationElementImportOnce(viewElements, isMobileFirst, framework)/]
+[for (selfContent : ViewElement | viewElements)]
+	[if (selfContent.isInType('ViewContainer') and selfContent.hasAnnotationWithText('Tab'))]
+[selfContent.oclAsType(ViewContainer).generateTabImport(selectedTemplate, framework)/]
+	[elseif (selfContent.isInType('List'))]
+[selfContent.oclAsType(List).generateListImport(viewContainer, selectedTemplate, framework)/]
+	[elseif (selfContent.isInType('Detail'))]
+[selfContent.oclAsType(Details).generateDetailImport(selectedTemplate, framework)/]
+	[elseif (selfContent.isInType('Form'))]
+[selfContent.oclAsType(Form).generateFormImport(selectedTemplate, framework)/]
+	[/if] 
+[/for]
+[/template]
+
+[template public generateHooks(viewContainer: ViewContainer, selectedTemplate: String, isMobileFirst: Boolean, framework: String) post (trim())
+{
+	viewElements: Sequence(ViewElement) = self.getViewElements();
+}]
+[self.generateCommonHooks(selectedTemplate, isMobileFirst, framework)/]
+[for (selfContent : ViewElement | viewElements->select(x|not x.isType('IFMLWindow'))) after ('\n')]
+ 	[if (selfContent.isInType('List'))]
+[selfContent.oclAsType(List).generateListHooks(viewContainer, selectedTemplate, framework)/]
+ 	[elseif (selfContent.isInType('Detail'))]
+[selfContent.oclAsType(Details).generateDetailHooks(selectedTemplate, framework)/]
+ 	[elseif (selfContent.isInType('Form'))] 
+[selfContent.oclAsType(Form).generateFormHooks(selectedTemplate, framework)/]
+ 	[/if]
+[/for]
+[/template]

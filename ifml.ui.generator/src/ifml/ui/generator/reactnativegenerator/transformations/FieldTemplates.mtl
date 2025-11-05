@@ -1,0 +1,136 @@
+[comment encoding = UTF-8 /]
+[module FieldTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateMultiSelectionField(simpleField: SimpleField, formElement: Form, selectedTemplate: String, isMobileFirst: Boolean, framework: String)
+? (framework.equalsIgnoreCase('React Native'))
+{
+	defaultValue: DataBinding = formElement.eContents(DataBinding)->first();
+}]
+[if simpleField.isConditionalRender()][simpleField.activationExpression._body/] && [/if]
+
+[/template]
+
+[template public generateFileField(simpleField: SimpleField, formElement: Form, selectedTemplate: String, isMobileFirst: Boolean, framework: String)
+? (framework.equalsIgnoreCase('React Native'))
+{
+	defaultValue: DataBinding = formElement.eContents(DataBinding)->first();
+}]
+[if simpleField.isConditionalRender()][simpleField.activationExpression._body/] && [/if]
+  <FileInputField
+    onChange={(file) => setFiles({ ...files, [simpleField.getSlot('in').name.toCamelCase() /]: file })}
+    label="[simpleField.name /]"
+    placeholder="Masukkan [simpleField.name.toLower() /]"
+    [if formElement.hasParameter()]
+    defaultValue={files.[simpleField.getSlot('in').name.toCamelCase() /]}
+    [/if]
+  />
+[/template]
+
+[template public generateOtherSimpleField(simpleField: SimpleField, formElement: Form, selectedTemplate: String, isMobileFirst: Boolean, framework: String)
+? (framework.equalsIgnoreCase('React Native'))
+{
+	defaultValue: DataBinding = formElement.eContents(DataBinding)->first();
+}]
+[if simpleField.isConditionalRender()][simpleField.activationExpression._body/] && [/if]
+  [if (simpleField.annotations->notEmpty() and simpleField.annotations.text.contains('Textarea')->count(true)>0)]
+  [comment]<TextAreaField[/comment]
+  <InputField
+  [elseif (simpleField.annotations->notEmpty() and simpleField.annotations.text.contains('Richtext')->count(true)>0)]
+  [comment]<RichAreaField[/comment]
+  <InputField
+  [else]
+  <InputField
+  [/if]
+    label="[simpleField.name /]"
+    placeholder="Masukkan [simpleField.name.toLower() /]"
+    name="[simpleField.getSlot('in').name.toCamelCase() /]"
+    control={control}
+    rules={{ required: "Harap masukkan [simpleField.name.toLower() /]" }}
+    [if (simpleField.annotations->notEmpty() and simpleField.annotations->any(true).text.contains('Datetime'))]
+    type="datetime-local"
+    [elseif simpleField.isFieldType('Date')]
+    type="date"
+    [elseif simpleField.isFieldType('Integer')]
+    type="number"
+    [elseif (simpleField.annotations->notEmpty() and simpleField.annotations->any(true).text.contains('Password'))]
+    type="password"
+    [/if]
+    [if (simpleField.getSlot('in').name.toCamelCase() = 'id' or (not simpleField.annotations->isEmpty() and simpleField.annotations.text.contains('Disabled')->any(true)))]
+    disabled
+    [/if]
+    [if formElement.hasParameter() and formElement.parameters.annotations->isEmpty()]
+    defaultValue={[defaultValue.name.toCamelCase() /].[simpleField.getSlot('in').name.toCamelCase() /]}
+    [/if]
+    isRequired={[(simpleField.eAllContents(Annotation)->notEmpty() and simpleField.eAllContents(Annotation).text.contains('Required')->count(true)=1) /]}
+  />
+[/template]
+
+[template public generateSelectionFieldImpl(selectionField: SelectionField, formElement: Form, selectedTemplate: String, isMobileFirst: Boolean, framework: String)
+? (framework.equalsIgnoreCase('React Native'))
+{
+	defaultValue: DataBinding = formElement.eContents(DataBinding)->first();
+}]
+[if selectionField.isConditionalRender()][selectionField.activationExpression._body/] && [/if]
+  [if (selectionField.toString().contains('(isMultiSelection: true)'))]
+  <MultiSelectionField
+  [elseif (selectionField.annotations->notEmpty() and selectionField.annotations.text.contains('Radio')->count(true) > 0)]
+  <RadioInputField
+  [else]
+  <SelectionField
+  [/if]
+    [if selectionField.siblings(Annotation)->exists(a | a.oclAsType(Annotation).text.contains('Depend'))]ref={register}[/if]
+    label="[selectionField.name /]"
+    options={[selectionField.parentViewComponentPart.name.trim().toCamelCase() /]}
+    name="[selectionField.getSlot('in').name.toCamelCase() /]"
+    control={control}
+    rules={{ required: "Harap masukkan [selectionField.name.toLower() /]" }}
+    [if selectionField.getSlot('out').name->notEmpty()]
+    optionKey="[selectionField.getSlot('out').name /]"
+    [elseif selectionField.getSlot('out').name->isEmpty()]
+    optionKey="Id"
+    [/if]
+    optionLabel="[selectionField.getSlot('in').name /]"
+    placeholder="Masukkan [selectionField.name.toLower() /]"
+    [if formElement.hasParameter() and formElement.parameters.annotations->isEmpty()]
+    defaultValue={[defaultValue.name.toCamelCase() /].[selectionField.getSlot('out').name.toCamelCase() /]}
+    [/if]
+    isRequired={[(selectionField.eAllContents(Annotation)->notEmpty() and selectionField.eAllContents(Annotation).text.contains('Required')->count(true) = 1) /]}
+  />
+[/template]
+
+[template public generateFilterFieldItemImpl(selectionField: SelectionField, selectedTemplate: String, isMobileFirst: Boolean, framework: String)
+? (framework.equalsIgnoreCase('React Native'))]
+
+[/template]
+
+[template public generateVizAttrAndFieldItemImpl(v: ViewComponentPart, selectedTemplate: String, isMobileFirst: Boolean, framework: String)
+? (framework.equalsIgnoreCase('React Native'))]
+
+[/template]
+
+[template protected generateSelectOptions(field : ViewComponentPart, direction: String)]
+	[if (self.subViewComponentParts->select(x|x.eGet('direction').toString() = direction)->size() > 1)]
+[for (option: ViewComponentPart | self.subViewComponentParts->select(x|x.eGet('direction').toString() = direction)) before('[') separator(',\n') after(']')]
+{ id: "[option.name /]", name: "[option.name /]" }[/for]
+	[else]
+[field.getSlot(direction).name.toCamelCase() /][/if]
+[/template]
+
+[template public generateFieldImportImpl(vc: Sequence(ViewElement), selectedTemplate: String, isMobileFirst: Boolean, framework: String)
+? (framework.equalsIgnoreCase('React Native')) post (trim())]
+import { useForm } from "react-hook-form";
+import {
+  Button,
+  Form,
+  Text,
+  SelectionField,
+  MultiSelectionField,
+  InputField,
+  MultiSelectField,
+  TextAreaField,
+  VisualizationAttr,
+  [if (vc.eAllContents(Annotation)->notEmpty() and vc.eAllContents(Annotation).text.contains('File')->count(true)>0)]FileInputField,[/if]
+} from "commons/components";
+[/template]

@@ -1,0 +1,66 @@
+[comment encoding = UTF-8 /]
+[module ViewContainerTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateCommonHooks(viewContainer: ViewContainer, selectedTemplate: String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React Native'))
+{
+	viewElements: Sequence(ViewElement) = self.getViewElements();
+	pageName : String = viewContainer.name;
+	parameters: Set(String) = self.inInteractionFlows.parameterBindingGroup.parameterBindings.targetParameter.name.toCamelCase()->asSet();
+  	dataBindings: Sequence(DataBinding) = self.getDataBindings()
+}]
+const [pageName.toPascalCase() /] = props => {
+  [if (viewElements->exists(x|x.isInType('List')) or viewElements->exists(x|x.hasAnnotationWithText('Tab')) or self.eInverse(Viewpoint)->notEmpty())]
+  const { checkPermission } = useAuth();
+  [/if]
+  const navigation = useNavigation();
+  [if (self.hasParameter() or not dataBindings->isEmpty())]
+  const ['['/]isMounted, setIsMounted[']'/] = useState(false);
+  [if not parameters->isEmpty()]
+  const route = useRoute();
+  [/if]
+  [for (parameter : String | parameters)]
+  const [parameter /] = route?.params?.[parameter /];
+  [/for]
+  [/if]
+  const ['[isLoading, setIsLoading]'/] = useState({
+  [for (selfContent : ViewElement | viewElements->select(x|not x.isType('IFMLWindow'))) after ('\n')]
+    [selfContent.name.toCamelCase()/]: false,
+  [/for]
+  });
+
+  [if (self.hasParameter() or not dataBindings->isEmpty())]
+  useFocusEffect(
+    useCallback(() => {
+      setIsMounted(true);
+      return () => {
+        setIsMounted(false);
+      };
+    }, ['[]'/])
+  );
+  [/if]
+[/template]
+
+[template public generateCommonImport(viewContainer: ViewContainer, selectedTemplate: String, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim()) {
+    dataBindings: Sequence(DataBinding) = self.getDataBindings();
+}]
+import React, { useCallback, useEffect, useState } from "react";
+import { Button, Text } from 'commons/components'
+import { useFocusEffect, useRoute, useNavigation } from "@react-navigation/native";
+import { Box, Icon, Pressable } from "native-base";
+import { Ionicons } from "@expo/vector-icons";
+[/template]
+
+[template public generateVariationElementImportOnce(viewContainer: ViewContainer, viewElements: Sequence(ViewElement), isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())]
+[if (viewElements->exists(x|x.isInType('List')))] 
+import { Table, TableCell, TableRow } from "commons/components";
+import { Flex, ScrollView } from "native-base";
+[/if]
+[if (viewElements->exists(x|x.isInType('List')) or viewElements->exists(x|x.hasAnnotationWithText('Tab')) or self.eInverse(Viewpoint)->notEmpty())]
+import { useAuth } from 'commons/auth';
+[/if]
+[/template]

@@ -1,0 +1,124 @@
+[comment encoding = UTF-8 /]
+[module ListContainer('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+
+[template public generateListContainer(listElement : List, page : ViewContainer,selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())
+{
+	singularName: String = self.name.tokenize()->at(2);
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+	hasParameterGroupBy : Boolean = self.hasParameterGroupBy();
+	parameterGroupByName : String = self.getParameterGroupByName();
+	hasFilterFields : Boolean = self.getSelectionFields()->select(sf | sf.name.contains('Filter'))->notEmpty()
+}]
+      [if (not self.checkBatchUpdateForm())]
+[generateCheckPermissionStart()/]
+      [/if]
+      <Flex w="full" mx="auto" p="6">
+        <Flex w="full" justifyItems="center" alignItems="center" mb="4">
+          <Text textAlign="center" fontSize="2xl" fontWeight={700}>
+            [for (token:  String | self.name.tokenize()->excluding('Page')) separator(' ')][token /][/for]
+          </Text>
+        </Flex>
+        <Box>
+        [if (self.name.startsWith('List'))]
+          <[singularName.toPascalCase()/]GridView {...{ [dataBindings->first().name.toCamelCase() /] }} />
+        [else]
+          <[singularName.toPascalCase()/]TableView {...{ [dataBindings->first().name.toCamelCase() /] }} />
+        [/if]
+        </Box>
+      </Flex>
+      [if (not self.checkBatchUpdateForm())]
+[generateCheckPermissionEnd()/]
+      [/if]
+[/template]
+
+[template public passDependentViewCompStateAsProps(events: Sequence(ViewElementEvent)) post(trim())]
+[for (event : ViewElementEvent | events) after ('\n')]
+	[if (event.outInteractionFlows->asSequence()->first().targetInteractionFlowElement.oclIsKindOf(ViewComponent))]
+setSelected[event.outInteractionFlows.targetInteractionFlowElement.name.toPascalCase()/]Id={setSelected[event.outInteractionFlows.targetInteractionFlowElement.name.toPascalCase()/]Id}
+	[/if]
+[/for]
+[/template]
+
+[template public generateCheckPermissionStart(list: List)
+{
+	isCorrelatedWithForm: Boolean = self.inInteractionFlows.sourceInteractionFlowElement.eContainer()->exists(x | x.oclIsKindOf(Form));
+}]
+      [if (self.eInverse(Viewpoint)->notEmpty() or isCorrelatedWithForm)]{ [if (isCorrelatedWithForm)][self.name.toCamelCase()/]Params && [/if][if (self.eInverse(Viewpoint)->notEmpty())]checkPermission("[self.eInverse(Viewpoint)->first().name/]") && [/if]( [/if]
+[/template]
+
+[template public generateCheckPermissionEnd(list: List)
+{
+	isCorrelatedWithForm: Boolean = self.inInteractionFlows.sourceInteractionFlowElement.eContainer()->exists(x | x.oclIsKindOf(Form));
+}]
+      [if (self.eInverse(Viewpoint)->notEmpty() or isCorrelatedWithForm)])} [/if]
+[/template]
+
+[template public generateGridView(listElement: List, framework: String)
+? (framework.equalsIgnoreCase('React Native')) post (trim())
+{
+	singularName: String = self.name.tokenize()->at(2);
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+}] 
+const [singularName.toPascalCase()/]GridView = ({ [dataBindings->first().name.toCamelCase() /] }) => {
+  return (
+    [dataBindings->first().name.toCamelCase() /] &&
+    [dataBindings->first().name.toCamelCase() /].map([singularName.toCamelCase() /]Item => (
+      <[singularName.toPascalCase() /]Card
+        key={[singularName.toCamelCase() /]Item?.id}       
+        [for (db : DataBinding | dataBindings)]
+        [singularName.toCamelCase() /]Item={[singularName.toCamelCase() /]Item}
+        [/for]
+      />
+    ))
+  );
+};
+[/template]
+
+[template public generateTableView(listElement: List, framework: String)
+? (framework.equalsIgnoreCase('React Native')) post (trim())
+{
+	singularName: String = self.name.tokenize()->at(2);
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+}] 
+const [singularName.toPascalCase()/]TableView = ({ [dataBindings->first().name.toCamelCase() /] }) => {
+  return (
+    <Table>
+    [if (self.name.startsWith('Report'))]
+      <ScrollView horizontal={true} flexDir={"row"}>
+        <Box>
+          {[dataBindings->first().name.toCamelCase() /] &&
+          <[singularName.toPascalCase() /]Table [singularName.toCamelCase() /]Item={[dataBindings->first().name.toCamelCase() /]} />}
+        </Box>
+      </ScrollView>
+    [else]
+    <TableRow>
+      [for (dataBinding: DataBinding | dataBindings)]
+      [for (v : VisualizationAttribute | dataBinding.getVizAttrs())]
+      [if not v.annotations->exists(x|x.text.contains('isHiddenMobile')) ]
+        <TableCell isHeading id="[v.name.toCamelCase() /]" [if v.annotations->notEmpty()][v.annotations.text /][/if]>
+          [v.name /]
+        </TableCell>
+      [/if]
+      [/for]
+      [/for]
+    </TableRow>
+    {[dataBindings->first().name.toCamelCase() /] &&
+      [dataBindings->first().name.toCamelCase() /].map(([singularName.toCamelCase() /]Item, index) => (
+        <[singularName.toPascalCase() /]Table 
+          key={[singularName.toCamelCase() /]Item?.id}
+          [for (db : DataBinding | dataBindings)]
+          [singularName.toCamelCase() /]Item={[singularName.toCamelCase() /]Item}
+          [/for]
+          index={index}
+        />
+      ))}
+    [/if]
+    </Table>
+   );
+};
+[/template]

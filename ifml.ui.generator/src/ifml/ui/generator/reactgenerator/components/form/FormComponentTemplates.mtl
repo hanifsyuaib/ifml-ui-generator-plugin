@@ -1,0 +1,142 @@
+[comment encoding = UTF-8 /]
+[module FormComponentTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::reactgenerator::transformations::FormTemplates /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::transformations::Field /]
+
+[template public generateFormComponentImport(formElement : Form,selectedTemplate : String, framework: String){
+	forms: Sequence(ViewElement) = self.getForms();
+}]
+import React from "react";
+import { useNavigate, useSearchParams } from "react-router";
+[generateFieldImport(forms, selectedTemplate, false, framework)/]
+import {
+  ALLOWED_PERMISSIONS,
+  findAllowedPermission,
+} from "@/commons/constants/allowedPermission";
+import cleanFormData from "@/commons/utils/cleanFormData";
+[for (event : ViewElementEvent | self.viewElementEvents)]
+[event.generateEventImport(framework)/]
+[/for]
+import { notifyError, notifySuccess} from "@/commons/utils/toaster";
+import * as Layouts from "@/commons/layouts";
+[/template]
+
+[template public generateFormComponentHooks(formElement : Form,selectedTemplate : String, isMobileFirst: Boolean, framework: String){
+	isCorrelatedWithAnotherComponent: Boolean = self.inInteractionFlows->notEmpty();
+	componentName: String = self.eClass().name + self.name.toPascalCase();
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	defaultValue: DataBinding = self.eContents(DataBinding)->first();
+	fields: Sequence(Field) = Sequence{self.getSimpleFields(), self.getSelectionFields()}->flatten()
+}]
+[if formElement.eAllContents(Annotation)->exists(a | a.text.contains('ErrorModal'))]
+	const ['[showErrorModal'/], setShowErrorModal[']'/] = React.useState(false);
+[/if]
+const { 
+  control, 
+  handleSubmit,
+[if dataBindings->exists(db | hasAnnotationWithText(db, 'Depend')) or fields->exists(f | isConditionalRender(f))]
+  watch,
+  register
+[/if]
+} = useForm([if self.hasParameter()  and formElement.parameters.annotations->isEmpty()]{ defaultValues: [defaultValue.name.toCamelCase() /] }[/if])
+[self.generateDependentDropdownHooks(dataBindings)/]
+[if isMobileFirst]
+	[if self.hasParameter() and self.parameters.annotations->notEmpty()]
+const ['[searchParams]'/] = useSearchParams()
+	[for (p: IFMLParameter | self.parameters->select(p | p.isType('IFMLParameter')))]
+const [p.name/] = searchParams.get('[p.name/]')
+	[/for]
+	[/if]
+[/if]
+const navigate = useNavigate()
+[for (event : ViewElementEvent | self.viewElementEvents) before('\n') after('\n')]
+const [event.name.toCamelCase() /] = (data) => {
+  const cleanData = cleanFormData(data)
+[if (event.outInteractionFlows.targetInteractionFlowElement->forAll(oclIsKindOf(List)))]
+[for (navFlow : InteractionFlow | event.outInteractionFlows)]
+[let list: List = navFlow.targetInteractionFlowElement]
+  set[list.name.toPascalCase() /]Params({
+    [if list.hasParameter()]
+	[for (p: IFMLParameter | list.getParameter()->filterParameterType('inout'))]
+		...(cleanData.[p.name /] !== "undefined" && { [p.name /]: cleanData.[p.name /] }),
+	[/for]
+    [/if]
+  })
+[/let]
+[/for]
+[else]
+  [event.outInteractionFlows.targetInteractionFlowElement.name.toCamelCase() /]({
+    ...cleanData,
+	[if isMobileFirst]
+		[if formElement.hasParameter() and formElement.parameters.annotations->notEmpty()]
+			[for (p: IFMLParameter | formElement.parameters->select(p | p.isType('IFMLParameter')))]
+	...{'[p.annotations.text /]' : [p.name /]},
+			[/for]
+	[/if]
+  [/if]
+  })
+[let navigationPath: Bag(String) = event.getBagAction().getNavigationPath() ]
+  .then(({ data: { data } }) => {
+[if isCorrelatedWithAnotherComponent]
+	set[formElement.inInteractionFlows.sourceInteractionFlowElement.ancestors(List).name.toPascalCase()/]DataVersion(prevVersion => prevVersion +1)
+[else]
+	[if formElement.hasParameter() and formElement.parameters.annotations->isEmpty()]
+   navigate(`[if isMobileFirst]/mobile[/if][navigationPath.toString().replace('/:([a-zA-Z0-9_]+)', '/\\${' + defaultValue.name.toCamelCase() +'.' + event.getBagAction().getActionEvent().getNavFlow().getParamBinding().targetParameter.name.toCamelCase() + '}') /]`)
+	[elseif event.getBagAction().parameters->exists(x|x.eGet('direction').toString()='out')]
+		[if isMobileFirst]
+	navigate(`/mobile[navigationPath.toString().replace('/:([a-zA-Z0-9]+)', '/\\${data.' + event.getBagAction().parameters->select(x|x.eGet('direction').toString()='out')->asSequence()->first().name.toCamelCase() + '}') /]`)
+    	[else]
+    navigate(`[navigationPath.toString().replace('/:([a-zA-Z0-9]+)', '/\\${data.' + event.getBagAction().getActionEvent().getNavFlow().getParamBinding().targetParameter.name.toCamelCase() + '}') /]`)
+		[/if]
+	[elseif navigationPath->asSequence()->first().contains(':')]
+    navigate(`[if isMobileFirst]/mobile[/if][navigationPath->asSequence()->first().tokenize(':')->first()/]${[navigationPath->asSequence()->first().tokenize(':')->last()/]}`)
+	[else]
+    navigate(`[if isMobileFirst]/mobile[/if][navigationPath /]`)
+	[/if]
+[/if]
+	notifySuccess(`[event.getBagAction().name/] berhasil!`);
+  })
+  .catch((error) => {
+    console.error(error);
+ 	[if formElement.eAllContents(Annotation)->exists(a | a.text.contains('ErrorModal'))]
+        setShowErrorModal(true);
+    [else]
+        notifyError(error);
+    [/if]
+  });
+[/let]	  
+[/if]
+}
+[/for]
+[/template]
+
+[template public generateDependentDropdownHooks(formElement : Form, dataBindings: Sequence(DataBinding)) {
+	selectionFields: Sequence(SelectionField) = self.getSelectionFields();
+}]
+[if dataBindings->exists(db | hasAnnotationWithText(db, 'Depend'))]
+[for (db: DataBinding | dataBindings->select(db | hasAnnotationWithText(db, 'Depend')))]
+[let annotation: Annotation = db.getAnnotationWithText('Depend')]
+[let annotationText: String = annotation.text.tokenize()->at(2)]
+const selected[annotationText.toPascalCase()/] = watch('[selectionFields->select(sf | sf.name.toLower().contains(annotationText.toLower()))->first().getSlot('out').name.toCamelCase()/]')
+[/let]
+[/let]
+[/for]
+[/if]
+
+[self.generateDynamicParams()/]
+
+[if dataBindings->exists(db | hasAnnotationWithText(db, 'Depend'))]
+React.useEffect(() => {
+[for (db: DataBinding | dataBindings->select(db | hasAnnotationWithText(db, 'Depend')))]
+[let dependency: String = db.annotations->asSequence().text.tokenize()->at(2).toPascalCase()]
+    setSelected[dependency/](DYNAMIC_PARAMS['[selected' + dependency + '?.toLowerCase()]'/])
+[/let]
+[/for]
+},	['['/][for (db: DataBinding | dataBindings->select(db | hasAnnotationWithText(db, 'Depend'))) separator (',')]
+	selected[db.annotations->asSequence().text.tokenize()->at(2).toPascalCase()/][/for]
+	[']'/] )
+[/if]
+[/template]

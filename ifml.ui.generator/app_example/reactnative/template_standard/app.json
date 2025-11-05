@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "amanah-mobile",
+    "slug": "amanah-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#004AAD"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "scheme": "amanah-mobile",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.amanah.runningappmobile"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-document-picker"
+      ]
+    ]
+  }
+}

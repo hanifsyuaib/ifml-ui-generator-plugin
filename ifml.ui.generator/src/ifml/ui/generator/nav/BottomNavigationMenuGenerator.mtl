@@ -1,0 +1,15 @@
+[comment encoding = UTF-8 /]
+[module BottomNavigationMenuGenerator('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.w3.org/XML/1998/namespace')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::reactgenerator::BottomNavigationMenuGeneratorTemplates/]
+
+[template public generateBottomNavigationMenu(model : InteractionFlowModel, framework: String)]
+[generateImport(framework) /]
+[for (menu : ViewContainer | self.eAllContents(ViewContainer))]
+	[if (menu.isLandmark and menu.annotations->notEmpty() and menu.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst'))]
+		[menu.generateMenu(framework)/]
+	[/if]
+[/for]
+[generateExport(framework) /]
+[/template]

@@ -1,0 +1,131 @@
+[comment encoding = UTF-8 /]
+[module Container('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop') 
+extends ifml::ui::generator::reactgenerator::containers::ListContainer]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::reactgenerator::variations::EventVariations /]
+
+[template public generateListContainer(listElement : List, page : ViewContainer, selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+overrides generateListContainer
+? (framework.equalsIgnoreCase('React') and self.name.startsWith('Chart'))
+{
+	singularName: String = self.name.substring(7);
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+}]
+<Layouts.ListContainerChartLayout
+	title={"[if (self.name.indexOf(' ') = -1)][self.name/][else][self.name.substring(self.name.indexOf(' ') + 1)/][/if]"}
+	isLoading={isLoading.[self.name.toCamelCase()/]}
+>
+	<[singularName.toPascalCase() /]Chart
+		[for (db : DataBinding | dataBindings)]
+		[db.name.toCamelCase()/]={[db.name.toCamelCase()/]}
+		[/for]
+	/>
+</Layouts.ListContainerChartLayout>
+[/template]
+
+[template public generateListContainer(listElement : List, page : ViewContainer, selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+overrides generateListContainer
+? (framework.equalsIgnoreCase('React') and self.name.startsWith('List') and not isMobileFirst)
+{
+	singularName: String = self.name.tokenize()->at(2);
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+	pageName : String = page.name;
+	hasParameterGroupBy : Boolean = self.hasParameterGroupBy();
+	parameterGroupByName : String = self.getParameterGroupByName();
+	hasFilterFields : Boolean = self.getSelectionFields()->select(sf | sf.name.contains('Filter'))->notEmpty()
+}]
+[if (not self.checkBatchUpdateForm())]
+[generateCheckPermissionStart()/]
+[/if]
+[if (hasParameterGroupBy)]
+<Layouts.ListContainerGroupedLayout 
+	items={['['/][for (db : DataBinding | dataBindings->select(db | db.hasParameterGroupBy() and not db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')][db.name.toCamelCase()/][/for][']'/]}
+	[if (hasFilterFields)]
+	filters={['['/]
+	[for (db : DataBinding | dataBindings->select(db | db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')]
+		{filterName: "[db.name.toCamelCase()/]", filterData: [db.name.toCamelCase()/]}
+	[/for][']'/]}
+	[/if]
+>
+[if (hasFilterFields)]
+{(collection, filters, idx) =>
+[else]
+{(collection, idx) =>
+[/if]
+[/if]
+<Layouts.ListContainerCardLayout
+	[if (hasParameterGroupBy)]
+	key={idx}
+	title={collection.[parameterGroupByName/]}
+	singularName={collection.[parameterGroupByName/]}
+	items={['['/]collection.items[']'/]}
+	[if (self.checkBatchUpdateForm() and self.hasCheckboxField())]
+	itemId={itemId}
+    hasCheckbox={true}
+    selectedItems={selectedItems}
+    setSelectedItems={setSelectedItems}
+	[/if]
+	[else]
+	title={"[if (self.name.indexOf(' ') = -1)][self.name/][else][self.name.substring(self.name.indexOf(' ') + 1)/][/if]"}
+	singularName={"[singularName.toPascalCase() /]"}
+	items={['['/][for (db : DataBinding | dataBindings->select(db | not db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')][db.name.toCamelCase()/][/for][']'/]}
+	[/if]
+	isLoading={isLoading[if (not self.checkBatchUpdateForm())].[self.name.toCamelCase()/][/if]}
+>
+	<[singularName.toPascalCase() /]Card
+		[if (self.checkBatchUpdateForm())]
+		itemId={itemId}
+		handleChange={handleChange}
+		[/if]
+		[if (self.checkBatchUpdateForm() and self.hasCheckboxField())]
+		selectedItems={selectedItems}
+		setSelectedItems={setSelectedItems}
+		[/if]
+		[for (db : DataBinding | dataBindings)]
+		[if (db.hasParameterGroupBy())]
+		[db.name.toCamelCase()/]={collection.items}
+		[else]
+		[if (hasParameterGroupBy and db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))]
+		[db.name.toCamelCase()/]={filters.[db.name.toCamelCase()/].items}
+		[else]
+		[db.name.toCamelCase()/]={[db.name.toCamelCase()/]}
+		[/if]
+		[/if]
+		[/for]
+		[passDependentViewCompStateAsProps(events)/]
+  	/>
+</Layouts.ListContainerCardLayout>
+[if (hasParameterGroupBy)]
+}
+</Layouts.ListContainerGroupedLayout>
+[/if]
+[if (not self.checkBatchUpdateForm())]
+[generateCheckPermissionEnd()/]
+[/if]
+[/template]
+
+[template public generateListContainer(listElement : List,page : ViewContainer, selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+overrides generateListContainer
+? (framework.equalsIgnoreCase('React') and isMobileFirst)
+{
+	singularName: String = self.name.tokenize()->at(2);
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+	pageName : String = page.name;
+}
+]
+<Layouts.ListContainerCardLayoutMobileFirst
+	listName={"[self.name/]"}
+	items={[for (db : DataBinding | dataBindings->select(db | not db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')][db.name.toCamelCase()/][/for]}
+	isLoading={isLoading.[self.name.toCamelCase()/]}
+>
+	<[singularName.toPascalCase() /][if (self.name.startsWith('List'))]Card[else]Table[/if]
+		[for (db : DataBinding | dataBindings)]
+		[db.name.toCamelCase()/]={[db.name.toCamelCase()/]}
+		[/for]
+  	/>
+</Layouts.ListContainerCardLayoutMobileFirst>
+[/template]

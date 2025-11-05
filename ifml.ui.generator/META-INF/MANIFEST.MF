@@ -1,0 +1,30 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: IFML UI Generator
+Bundle-SymbolicName: ifml.ui.generator
+Bundle-Version: 3.11.1.qualifier
+Bundle-Activator: ifml.ui.generator.Activator
+Bundle-Vendor: Eclipse Modeling Project
+Require-Bundle: org.eclipse.core.runtime,
+ org.eclipse.core.resources,
+ org.eclipse.ui,
+ org.eclipse.ui.console,
+ org.eclipse.text,
+ org.eclipse.uml2.uml,
+ com.google.guava,
+ org.eclipse.acceleo.model,
+ org.eclipse.acceleo.engine,
+ org.eclipse.emf.ecp.view.categorization.model,
+ org.eclipse.equinox.registry,
+ IFMLEditor;bundle-version="1.4.1",
+ org.rse.ifml.dop.extension;bundle-version="2.2.2"
+Bundle-RequiredExecutionEnvironment: JavaSE-11
+Bundle-ActivationPolicy: lazy
+Eclipse-LazyStart: true
+Export-Package: ifml.ui.generator.main,
+ ifml.ui.generator.services,
+ ifml.ui.generator.utils
+Automatic-Module-Name: ifml.ui.generator
+Bundle-ClassPath: .,
+ libs/freemarker-2.3.31.jar
+

@@ -1,0 +1,9 @@
+[comment encoding = UTF-8 /]
+[module featureList('http://www.eclipse.org/uml2/5.0.0/UML', 'http://org/eclipse/emf/ecp/view/categorization/model', 'http://www.omg.org/spec/20130218/core', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+
+[template public generateElementList(viewContainer : ViewContainer)]
+[file ('featureList', true)]
+[self.toString()/]
+[/file]
+[/template]

@@ -1,0 +1,21 @@
+[comment encoding = UTF-8 /]
+[module ComponentTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop') 
+extends ifml::ui::generator::reactnativegenerator::components::list::ListComponentTemplates]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::reactnativegenerator::containers::ListContainer/]
+
+[template public generateListComponentImport(listElement : List,page: ViewContainer,selectedTemplate: String, framework: String) overrides generateListComponentImport
+? (self.name.startsWith('Report'))]
+[super /]
+[/template]
+
+[template public generateListComponentImport(listElement : List,page: ViewContainer,selectedTemplate: String, framework: String) overrides generateListComponentImport
+? (self.name.startsWith('List'))]
+import React from "react";
+import { useNavigation } from "@react-navigation/native";
+import { Box, Menu } from "native-base";
+import { useAuth } from "commons/auth";
+import { Button, ListItem, Text, VisualizationAttr } from "commons/components";
+[/template]

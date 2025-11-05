@@ -1,0 +1,41 @@
+[comment encoding = UTF-8 /]
+[module List('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::reactgenerator::transformations::ListTemplates /]
+[import ifml::ui::generator::reactgenerator::containers::ListContainer /]
+[import ifml::ui::generator::reactgenerator::components::list::ListComponent /]
+[import ifml::ui::generator::reactgenerator::variations::listvariations::Container /]
+
+[import ifml::ui::generator::reactnativegenerator::transformations::ListTemplates /]
+[import ifml::ui::generator::reactnativegenerator::containers::ListContainer /]
+[import ifml::ui::generator::reactnativegenerator::components::list::ListComponent /]
+
+[template public generateList(list : List, page : ViewContainer, directoryName: String, selectedTemplate:String, isMobileFirst: Boolean, framework: String) post (trim())]
+[self.generateListContainer(page, selectedTemplate, isMobileFirst, framework) /]
+[self.generateListComponent(page, directoryName, selectedTemplate, isMobileFirst, framework) /]
+[/template]
+
+[template public generateListImport(list : List, page: ViewContainer, selectedTemplate:String, framework: String) 
+post (trim())]
+[self.generateListVariationImport(framework)/]
+[self.generateListServiceImport(page, framework)/]
+[/template]
+
+[template public generateListHooks(list : List, page: ViewContainer, selectedTemplate:String, framework: String) 
+post (trim())
+{
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	params: Sequence(IFMLParameter) = self.getParameter();
+	events: Sequence(ViewElementEvent) = page.getViewElementEvents();
+	isCorrelatedWithForm: Boolean = self.inInteractionFlows.sourceInteractionFlowElement.eContainer()->exists(x | x.oclIsKindOf(Form))
+}]
+[self.generateListState(dataBindings, framework) /]
+[self.generateListParams(params, framework) /]
+	[for (event : ViewElementEvent | events)]
+[event.generateActionHooks(framework)/]
+	[/for]
+[self.generateListUseEffectHooks(dataBindings, params->select(x|x.direction.toString()='in' or x.direction.toString()='inout'), framework) /]
+[/template]

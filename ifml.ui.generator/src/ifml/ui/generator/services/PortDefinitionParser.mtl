@@ -1,0 +1,15 @@
+[comment encoding = UTF-8 /]
+[module PortDefinitionParser('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')/]
+
+[query public getNavFlowIn(arg0 : PortDefinition) : NavigationFlow
+	= invoke('ifml.ui.generator.services.PortDefinitionParser', 'getNavFlowIn(IFML.Core.PortDefinition)', Sequence{arg0})
+/]
+
+[query public decodeValue(arg0 : String) : String
+	= invoke('ifml.ui.generator.services.PortDefinitionParser', 'decodeValue(java.lang.String)', Sequence{arg0})
+/]
+
+[query public getPortDefinitionId(arg0 : String, arg1 : String) : String
+	= invoke('ifml.ui.generator.services.PortDefinitionParser', 'getPortDefinitionId(java.lang.String, java.lang.String)', Sequence{arg0, arg1})
+/]
+

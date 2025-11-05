@@ -1,0 +1,20 @@
+[module ActionServiceUtils('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[comment] second word in annotation either /call, /api, or anything that's related to backend endpoint [/comment]
+[query public getFeatureEndpoint(action : IFMLAction, annotationText: String) : String = 
+if annotationText.tokenize()->size() = 1 or self.hasDownloadEvent() then 'call/' + self.name.toLower().substring(self.name.indexOf(' ') + 1).replaceAll(' ', '')
+else annotationText.tokenize()->at(2).toLower() + '/' + self.name.toLower().substring(self.name.indexOf(' ') + 1).replaceAll(' ', '')
+endif/]
+[comment] will check either simple field in its form contain annotation with 'File' text or not [/comment]
+[query public hasFileInput(form : Form) : Boolean = 
+self.getSimpleFields()->exists(sf|sf.eAllContents(Annotation)->notEmpty() and sf.eAllContents(Annotation)->exists(a|a.text.contains('File')))
+/]
+[query public hasDownloadEvent(action : IFMLAction) : Boolean = 
+self.inInteractionFlows->asSequence()->first().eContainer().oclAsType(ViewElementEvent).name.equalsIgnoreCase('download')
+/]
+[query public getAnnotationText(action : IFMLAction) : String = 
+if self.oclIsTypeOf(ModifiedAction) then self.oclAsType(ModifiedAction).modifies.annotations->asSequence()->first().text
+else self.annotations->asSequence()->first().text
+endif/]

@@ -1,0 +1,28 @@
+[comment encoding = UTF-8 /]
+[module BatchUpdateComponentView('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::reactgenerator::containers::ListContainer /]
+[import ifml::ui::generator::reactgenerator::variations::listvariations::Container /]
+[import ifml::ui::generator::transformations::Event /]
+
+[template public generateBatchUpdateComponentView(listElement : List, page: ViewContainer, directoryName: String, selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+{
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+}]
+  <Layouts.BatchUpdateFormComponentLayout
+	  onSubmit={handleSubmit([events->any(x|x.eClass().name.contains('Submit')).name.toCamelCase() /])}
+
+	  [comment]Generate Batch Update Table[/comment]
+	  formFields={[
+	   self.generateListContainer(page, selectedTemplate, isMobileFirst, framework)
+      /]}
+
+	  itemsEvents={['['/]
+      [for (event : ViewElementEvent | events) separator(',\n')]
+			[if event.eClass().name.contains('Submit')][event.generateFormButton(framework)/][/if]
+	  [/for]
+    [']'/]}
+  />
+[/template]

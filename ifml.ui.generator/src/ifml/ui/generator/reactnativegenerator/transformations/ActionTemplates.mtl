@@ -1,0 +1,8 @@
+[comment encoding = UTF-8 /]
+[module ActionTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateServiceImport(action : IFMLAction, framework: String) 
+? (framework.equalsIgnoreCase('React Native'))]
+import [action.name.toCamelCase() /] from '../services/[action.name.toCamelCase() /]'
+[/template]

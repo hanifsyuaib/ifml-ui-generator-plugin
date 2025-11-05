@@ -1,0 +1,253 @@
+[comment encoding = UTF-8 /]
+[module EventTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::transformations::Action /]
+[import ifml::ui::generator::services::PortParser /]
+[import ifml::ui::generator::reactgenerator::variations::EventVariations /]
+
+[template public generateButton(event : ViewElementEvent,selectedTemplate : String, isMobileFirst: Boolean){
+  target : InteractionFlowElement = event.getNavFlow().targetInteractionFlowElement;
+}]
+<Link to={`[if isMobileFirst]/mobile[/if][target.parseLink()/]`}>
+	<Button id="[event.id /]" variant=[if (event.name.contains('Kembali'))]"secondary"[else]"primary"[/if]>
+	  [event.name /]	
+	</Button>
+</Link>
+[/template]
+
+[template public generateLink(event : ViewElementEvent, isMobileFirst: Boolean){
+  target : InteractionFlowElement = event.getNavFlow().targetInteractionFlowElement;
+}]
+<Link to={`[if isMobileFirst]/mobile[/if][target.parseLink()/]`}>
+	[event.name /]
+</Link>
+[/template]
+
+[template public generateBasicOnClickButton(event : ViewElementEvent, listName : String, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{
+  target : InteractionFlowElement = event.getNavFlow().targetInteractionFlowElement;
+}]
+<Button
+  id="[event.id /]"
+  variant=[if (event.isAnnotationTextIncludes('Danger'))]"danger"[else]"secondary"[/if]
+  [if target.oclIsTypeOf(IFMLWindow) and target.oclAsType(IFMLWindow).isModal]
+  onClick={() => setShowModal[target.name.toPascalCase() /](true)}
+  [else]
+  onClick={() => [event.name.toCamelCase() /]([listName /])}
+  [/if]
+>
+  [event.name /]
+</Button>
+[/template]
+
+[template public generateFormButtonImpl(event : ViewElementEvent, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+<Button id="[event.id /]" key="[event.name /]" [if event.eClass().name.contains('Submit')]type="submit" variant="primary"[/if]>[event.name /]</Button>
+[/template]
+
+[template public generateEventImportImpl(event : ViewElementEvent, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[for (action : IFMLAction | event.getBagAction())]
+[action.generateActionImport(framework)/]
+[/for]
+[/template]
+
+[comment Protected Templates absolute z-10 top-24 left-8 /]
+[template protected generateButtonComponent(event : ViewElementEvent, className : String, 
+variant : String, onClickFunction : String, isMobileFirst: Boolean){
+  target : InteractionFlowElement = event.getNavFlow().targetInteractionFlowElement;
+}]
+<Link to={`[if isMobileFirst]/mobile[/if][target.parseLink()/]`}>
+	<Button 
+  	  id="[event.id /]"
+	  [if not (className.size() = 0)]className='[className/]'[/if]
+	  [if not (variant.size() = 0)]variant="[variant/]"[/if]
+	  [if not (onClickFunction.size() = 0)]onClick={[onClickFunction/]}[/if]
+	>
+	  [event.name /]
+	</Button>
+</Link>
+[/template]
+
+[template protected parseLink(target : InteractionFlowElement) 
+? (self.name.contains('Detail'))
+{
+  url:String = self.annotations->asSequence()->first().text;
+}]
+[url.replace(':([a-zA-Z0-9_]+)','')/]${[url.tokenize(':')->last()/]}
+[/template]
+
+[template protected parseLink(target: InteractionFlowElement, nav:NavigationFlow)
+{
+	paramBindings: Sequence(ParameterBinding) = nav.getParamBinding();
+}]
+[if self.isType('IFMLPort')]
+[self.name.getNav().targetInteractionFlowElement.annotations.text /]?`[for (param : ParameterBinding | paramBindings)]+ `[param.targetParameter.name.toCamelCase() /]=${[param.sourceParameter.name.toCamelCase() /]}[if (param.followingSiblings()->notEmpty())]+ '&'[/if][/for]
+[elseif self.isType('PortDefinition')]
+[self.oclAsType(PortDefinition).getPortNavFlow().targetInteractionFlowElement.annotations.text/]
+[else]
+[paramBindings->iterate(paramBinding; result : String = self.annotations.text->asSequence()->first() |
+(if result.contains('?') and result.indexOf('?') < result.indexOf(paramBinding.sourceParameter.name.toCamelCase()) then 
+result.substring(1, result.indexOf(paramBinding.sourceParameter.name.toCamelCase()) + paramBinding.sourceParameter.name.toString().size() - 1) + '=${' + paramBinding.targetParameter.name.toCamelCase() + '}' + result.substring(result.indexOf(paramBinding.sourceParameter.name.toCamelCase()) + paramBinding.sourceParameter.name.toString().size())
+else
+result.substituteAll(':' + paramBinding.sourceParameter.name.toCamelCase(), '${' + paramBinding.targetParameter.name.toCamelCase() + '}') 
+endif))/]
+[/if]
+[/template]
+
+[template public generateActionHooksImpl(event : ViewElementEvent, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[let nav : NavigationFlow = event.getNavFlow()]
+[if (nav.targetInteractionFlowElement.oclIsKindOf(IFMLAction))][let target : IFMLAction = nav.targetInteractionFlowElement]
+const navigate = useNavigate();
+const [event.name.toLower() /] = async () => {    
+	await [target.name.toCamelCase() /]();
+	navigate('[target.getActionEvent().getNavFlow().targetInteractionFlowElement.annotations.text /]');
+}
+[/let]
+[/if]
+[/let]
+[/template]
+
+[template public generateButtonWithOnClickImpl(event : ViewElementEvent, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[if (event.eInverse(Viewpoint)->notEmpty())]
+checkPermission("[event.eInverse(Viewpoint)->first().name/]") && [if event.isConditionalRender()][event.activationExpression._body/] &&[/if] (
+	[event.generateBasicOnClickButton('', framework) /]
+)
+[elseif event.isConditionalRender()]
+[event.activationExpression._body/] && [event.generateBasicOnClickButton('', framework) /]
+[else]
+[event.generateBasicOnClickButton('', framework) /]
+[/if]
+[/template]
+
+[template public generateListButtonWithOnClickImpl(event : ViewElementEvent, itemName : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[if(event.eInverse(Viewpoint)->notEmpty())]
+checkPermission("[event.eInverse(Viewpoint)->first().name/]") && [if event.isConditionalRender()][event.activationExpression._body/] &&[/if] (
+  [event.generateListOnClickButton(itemName, isMobileFirst) /]
+)
+[elseif event.isConditionalRender()]
+[event.activationExpression._body/] && [event.generateListOnClickButton(itemName, isMobileFirst) /]
+[else]
+[event.generateListOnClickButton(itemName, isMobileFirst) /]
+[/if]
+[/template]
+
+[template public generateVCButtonWithOnClickImpl(event : ViewElementEvent, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[if (event.eInverse(Viewpoint)->notEmpty())]
+{checkPermission("[event.eInverse(Viewpoint)->first().name/]") && [if event.isConditionalRender()][event.activationExpression._body/] &&[/if] (
+  [event.generateVCOnClickButton(isMobileFirst) /]
+)}
+[elseif event.isConditionalRender()]
+{[event.activationExpression._body/] && ([event.generateVCOnClickButton(isMobileFirst) /])}
+[else]
+[event.generateVCOnClickButton(isMobileFirst) /]
+[/if]
+[/template]
+
+[template public generateVCOnClickButton(event : ViewElementEvent, isMobileFirst: Boolean)] [comment]previously generateMenuButton [/comment]
+[let target: InteractionFlowElement = event.getNavFlow().targetInteractionFlowElement]
+[if target.oclIsKindOf(IFMLAction)]
+<Button id="[event.id /]" className="[if not isMobileFirst]mt-2 sm:[/if]mt-0" variant="[if isMobileFirst]secondary[else]primary[/if]" onClick={[if isMobileFirst][target.name.toCamelCase() /][else][event.name.toLower() /][/if]}>[event.name /]</Button>
+[else]
+[let isDetail : Boolean = event.siblings(InteractionFlowModelElement)->exists(s | s.isInType('Detail'))]
+<Link to={`[if isMobileFirst]/mobile[/if][target.parseLink(event.getNavFlow())/][if (isMobileFirst)]`}[if (isDetail)]className="flex-grow"[/if]>[else]`}>[/if]
+	<Button id="[event.id /]" className="[if (event.name.contains('Kembali'))]p-4[else]p-2[/if][if (isDetail)] w-full[/if]" variant=[if (event.name.contains('Kembali'))]"secondary"[else]"primary"[/if]>
+	  [event.name /]
+	</Button>
+[/let]
+</Link>
+[/if]
+[/let]
+[/template]
+
+[template protected generateListOnClickButton(event : ViewElementEvent, itemName : String, isMobileFirst : Boolean){
+    singularName: String = self.name.tokenize()->at(2);
+	navFlow: NavigationFlow = event.getNavFlow();
+	isNavigatingToAnotherFeat: Boolean = event.getFeatureName() <> navFlow.targetInteractionFlowElement.getFeatureName();
+	paramBinding: Sequence(ParameterBinding) = navFlow.getParamBinding()
+}]
+[let target : ViewElement = navFlow.targetInteractionFlowElement]
+[if (target.annotations->asSequence()->isEmpty())]
+<Link to=''>
+[else]
+[if paramBinding->notEmpty()]
+[let param: String = paramBinding->first().targetParameter.name.toCamelCase()]
+[target.generateLink(itemName, paramBinding, false) /]
+[/let]
+[elseif isNavigatingToAnotherFeat]
+<Link to={`[if isMobileFirst]/mobile[/if][target.getAnnotationText() /]`}>
+[else]
+[let param: String = target.getAnnotationText().tokenize(':')->last()]
+[target.generateLink(itemName, paramBinding, isMobileFirst) /]
+[/let]
+[/if]
+[/if]
+  <Button
+    id="[event.id /]"
+    size="sm"
+    variant=
+    [if (target.oclIsKindOf(ViewComponent) or not target.annotations->asSequence()->isEmpty() and target.annotations->asSequence()->first().text.contains(':'))]
+        "primary"
+    [else]
+        [if (event.eAllContents(Annotation).text.contains('Danger')->any(true))]
+            "danger"
+        [else]
+            [if (event.name.contains('Hapus'))]
+                "info"
+            [else]
+                "secondary"
+            [/if]
+        [/if]
+    [/if]
+    [if target.oclIsTypeOf(IFMLWindow) and target.oclAsType(IFMLWindow).isModal]
+    onClick={() => {
+      setSelected[target.name.toPascalCase()/]([itemName/]);
+      setShowModal[target.name.toPascalCase()/](true);
+    }}
+    [elseif target.oclIsKindOf(ViewComponent)]
+    onClick={() => setSelected[target.name.toPascalCase()/]Id([itemName/]?.id)}
+    [/if]
+  >
+    [event.name /]
+  </Button>
+</Link>
+[/let]
+[let target : IFMLAction = navFlow.targetInteractionFlowElement]
+<Link to=''>
+  <Button 
+     id="[event.id /]"
+     variant=
+    [if (target.annotations->asSequence()->first().text.contains(':'))]
+        "primary"
+    [else]
+        [if (event.eAllContents(Annotation).text.contains('Danger')->any(true))]
+            "danger"
+        [else]
+            [if (event.name.contains('Hapus'))]
+                "tertiary"
+            [else]
+                "secondary"
+            [/if]
+        [/if]
+    [/if]
+     onClick={() => [event.name.toCamelCase() /]([itemName /])}
+  >
+     [event.name /]
+  </Button>
+</Link>
+[/let]
+[/template]
+
+[template protected generateLink(target: ViewElement, itemName:String, parameterBindingGroup: Sequence(ParameterBinding), isMobileFirst: Boolean) post(trim())]
+<Link to={[generateURI(itemName, parameterBindingGroup, isMobileFirst)/]}>
+[/template]
+
+[template protected generateURI(target: ViewElement, itemName:String, parameterBindingGroup: Sequence(ParameterBinding), isMobileFirst: Boolean) post(trim())]
+`[if isMobileFirst]/mobile[/if][target.getAnnotationText().replaceLink(parameterBindingGroup, itemName) /]`
+[/template]

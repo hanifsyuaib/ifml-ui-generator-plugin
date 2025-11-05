@@ -1,0 +1,124 @@
+[comment encoding = UTF-8 /]
+[module FormTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateFormImportComponent(form: Form, framework: String)
+? (framework.equalsIgnoreCase('React')) 
+{
+	componentName : String = self.eClass().name + self.name.toPascalCase();
+}]
+import [componentName/] from '../components/[componentName /]'
+[/template]
+
+[template public generateFormServiceImport(form: Form, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{
+	dataBindings : Sequence(DataBinding) = self.getDataBindings();
+}]
+[for (dataBinding: DataBinding | dataBindings) before('\n')]
+[if dataBinding.uniformResourceIdentifier->notEmpty()]
+import get[dataBinding.name.toPascalCase() /] from '../services/get[dataBinding.name.toPascalCase() /]'
+[/if]
+[/for]
+[/template]
+
+[template public generateFormUseEffectHooks(form: Form, dataBindings: Sequence(DataBinding), framework: String) 
+? (framework.equalsIgnoreCase('React'))
+{
+	isCorrelatedWithAnotherComponent: Boolean = self.inInteractionFlows->notEmpty();
+}]
+[if self.hasParameter() or (dataBindings->notEmpty() and dataBindings->exists(db | db.eContents(Annotation)->isEmpty() or not hasAnnotationWithText(db, 'Depend') ))]
+[let dependency: String = if isCorrelatedWithAnotherComponent then '[selected' + self.name.toPascalCase() + 'Id]' else '[]' endif ]
+  useEffect(() => {
+    const fetch = async () => {
+	  setIsLoading(prev => ({...prev, [self.name.toCamelCase()/]: true}))
+	  [for (dataBinding : DataBinding | dataBindings->select(db | db.eContents(Annotation)->isEmpty() or not hasAnnotationWithText(db, 'Depend')))]
+[comment]	    const { data: [dataBinding.name.toCamelCase() /]Response } = await get[dataBinding.name.toPascalCase() /]([if form.hasParameter() ][/comment]
+[comment]{ [form.getParameter()->filterParameterType('inout')->first().name.toCamelCase() /] }[/if])[/comment]
+      const { data: [dataBinding.name.toCamelCase() /]Response } = await get[dataBinding.name.toPascalCase() /]({ [if (isCorrelatedWithAnotherComponent)]id: selected[form.name.toPascalCase()/]Id [else][if form.hasParameter() ][form.getParameter()->filterParameterType('inout')->first().name.toCamelCase() /] [/if][/if] })
+	  [/for]
+	  [for (dataBinding : DataBinding | dataBindings->select(db | db.eContents(Annotation)->isEmpty() or not hasAnnotationWithText(db, 'Depend'))) before('\n')]
+	  set[dataBinding.name.toPascalCase() /]([dataBinding.name.toCamelCase() /]Response.data)
+	  [/for]
+	  [comment]	will be used for Ubah Page to set initial options of dependent dropdown  [/comment]
+	  [if self.hasParameter() and dataBindings->exists(db | hasAnnotationWithText(db, 'Depend'))]
+		[let dbDetail: DataBinding = dataBindings->select(x | x.oclAsType(DataBinding).uniformResourceIdentifier.contains('detail'))->first()]
+		[for (db: DataBinding | dataBindings->select(db | hasAnnotationWithText(db, 'Depend')))]
+		[let annotation: Annotation = db.getAnnotationWithText('Depend')]
+		[let dependentSlotName: String = form.getSelectionFields()->select(sf | sf.name.toLower().equalsIgnoreCase(annotation.text.tokenize()->at(2).toLower()))->first().getSlot('out').name.toCamelCase()]
+		if ([dbDetail.name.toCamelCase()/]Response?.data?.[dependentSlotName/]) {
+			[form.generateDynamicParams()/]
+	  		setSelected[annotation.text.tokenize()->at(2).toPascalCase()/](DYNAMIC_PARAMS['[' + dbDetail.name.toCamelCase() + 'Response.data.' + dependentSlotName + '?.toLowerCase()]'/])
+		}
+		[/let]
+		[/let]
+		[/for]
+		[/let]
+	  [/if]
+	  setIsLoading(prev => ({...prev, [self.name.toCamelCase()/]: false}))
+    }
+	[if (self.eInverse(Viewpoint)->notEmpty())]
+	if (checkPermission("[self.eInverse(Viewpoint)->first().name/]")) { 
+		[if isCorrelatedWithAnotherComponent]selected[self.name.toPascalCase()/]Id &&[/if]fetch()
+	}
+	[else]
+	[if isCorrelatedWithAnotherComponent]selected[self.name.toPascalCase()/]Id &&[/if]fetch()
+	[/if]
+  }, [dependency/])
+[/let]
+[/if]
+[/template]
+
+[template public generateUseEffectDependencyElementHooks(form: Form, dataBindings: Sequence(DataBinding), framework: String) 
+? (framework.equalsIgnoreCase('React'))]
+[if dataBindings->notEmpty() and dataBindings->exists(db | hasAnnotationWithText(db, 'Depend'))]
+	[for (dataBinding : DataBinding | dataBindings->select(db | hasAnnotationWithText(db, 'Depend')))]
+	[let dependency: String = dataBinding.getAnnotationWithText('Depend').text.tokenize()->at(2).toPascalCase()]
+  useEffect(() => {
+    const fetch = async () => {
+	    const { data: [dataBinding.name.toCamelCase() /]Response } = await get[dataBinding.name.toPascalCase() /]( selected[dependency/])
+	    set[dataBinding.name.toPascalCase() /]([dataBinding.name.toCamelCase() /]Response.data)
+    }
+	[if (self.eInverse(Viewpoint)->notEmpty())]
+	if (checkPermission("[self.eInverse(Viewpoint)->first().name/]")) { 
+		selected[dependency/] && fetch()
+	}
+	[else]
+	selected[dependency/] && fetch()
+	[/if]
+  }, ['[selected' + dependency.toPascalCase() + ']'/])
+	[/let]
+	[/for]
+[/if]
+[/template]
+
+[template public generateFormState(form: Form, dataBindings: Sequence(DataBinding), framework: String) 
+? (framework.equalsIgnoreCase('React'))]
+	[if not (self.inInteractionFlows->isEmpty())]
+  const ['[selected' + self.name.toPascalCase() + 'Id, setSelected' + self.name.toPascalCase() +  'Id]' /] = useState(null)
+	[/if]
+	[for (dataBinding : DataBinding | dataBindings)]
+  const ['[' + dataBinding.name.toCamelCase() + ', set' + dataBinding.name.toPascalCase() +  ']' /] = useState()
+		[if dataBinding.hasAnnotationWithText('Depend')]
+		[let stateName: String = dataBinding.getAnnotationWithText('Depend').text.tokenize()->at(2).toPascalCase()]
+  const ['[selected' + stateName + ', setSelected' + stateName +  ']' /] = useState()
+		[/let]
+		[/if]
+	[/for]
+[/template]
+
+[template public generateDynamicParams(formElement : Form) {
+	selectionFields: Sequence(SelectionField) = self.getSelectionFields();
+}]
+[comment] if there is parameter with direction 'out' within Slot [/comment]
+[if (selectionFields->exists(sf | sf.oclAsType(SelectionField).getSlot('in').parameters->exists(x|x.eGet('direction').toString()='out')))]
+const DYNAMIC_PARAMS = {
+[for (sf: SelectionField | selectionFields)]
+	[for (vcp: ViewComponentPart | sf.eContents(ViewComponentPart)->select(vcp | vcp.oclAsType(ViewComponentPart).parameters->exists(x|x.eGet('direction').toString()='out'))) separator (',\n')]
+		[vcp.name.toLowerCase()/]: "[vcp.parameters.name/]"
+	[/for]
+[/for]
+}
+[/if]
+[/template]

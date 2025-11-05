@@ -1,0 +1,99 @@
+[comment encoding = UTF-8 /]
+[module ActionService('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ActionServiceUtils /]
+
+[**
+ *  Generates the file responsible for GET API call. File returns an Axios Response. 
+ *  @param dataBinding the data to fetch from API 
+ *  @param directoryName the feature directory this service belongs to 
+ */]
+[template public generateGetServiceFile(dataBinding : DataBinding, directoryName: String, framework: String) 
+? (framework.equalsIgnoreCase('React Native'))
+{
+	isDependentService: Boolean = self.eContents(Annotation)->exists(a | a.text.contains('Depend'));
+}]
+[if self.uniformResourceIdentifier->notEmpty()]
+[file ('src/' + directoryName + '/services/get' + self.name.toPascalCase() + '.js', false)]
+import axios from "axios";
+import tokenManager from "commons/utils/token";
+import environment from "commons/utils/environment";
+import cacheManager from "commons/utils/cache";
+import { parseURL } from "commons/utils/helper";
+
+const get[self.name.toPascalCase() /] = async (params = {}) => {
+  const { getToken } = tokenManager();
+  const { getCacheById, addCache } = cacheManager();
+  const token = await getToken();
+  let paramsGet = Object.assign(params, { token });
+  return axios
+    .get(`${environment.rootApi}/[self.uniformResourceIdentifier /]`, {
+      params: paramsGet,
+      headers: {
+        'Authorization': token
+      },
+    })
+    .then(async (response) => {
+      const id = parseURL(response.config?.url, response.config?.params);
+      addCache(id, response.data);
+      return response;
+    })
+    .catch(async (error) => {
+      console.error(error);
+      const id = parseURL(error?.config?.url, error?.config?.params);
+      const cacheData = { data: await getCacheById(id) };
+      return cacheData;
+    });
+};
+
+export default get[self.name.toPascalCase() /];
+[/file]
+[/if]
+[/template]
+
+[**
+ *  Generates the file responsible for API calls. File returns an Axios Response. 
+ *  @param action the API call method object 
+ *  @param directoryName the feature directory this service belongs to 
+ */]
+[template public generateActionServiceFile(action : IFMLAction, directoryName: String, endpoint: String, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())  
+{
+   method: String = self.getAnnotationText();
+   annotation: String = self.annotations->asSequence();
+}]
+[file ('src/' + directoryName + '/services/' + action.name.toCamelCase() + '.js', false)]
+import axios from "axios";
+import tokenManager from "commons/utils/token";
+import environment from "commons/utils/environment";
+[if method.contains('DELETE')]import cleanFormData from "commons/utils/cleanFormData";[/if]
+
+const [self.name.toCamelCase() /] = async (data = {}) => {
+  let body = data;
+  [if (self.annotations.text.contains('Form')->count(true)>0)]
+  const formData = new FormData();
+  Object.entries(data).forEach((['[' /]key, value [']' /]) => {
+    formData.append(key, value);
+  });
+  body = formData;
+  [/if]
+
+  const { getToken } = tokenManager();
+  const token = await getToken();
+  [if method.contains('GET')]let paramsGet = Object.assign(body, {token});[/if]
+  return axios.[method.tokenize()->first().toLower() /](`${environment.rootApi}/call/[endpoint /]/[self.name.tokenize()->first().toLower() /]`, [if not method.contains('DELETE') and not method.contains('GET')]body,[/if]
+  {
+    [if method.contains('GET')]params: paramsGet,[else]params: { token }, [/if]
+    [if method.contains('DELETE')]data: cleanFormData(body),[/if]
+    headers: {
+      'Authorization': token,
+      [if (self.annotations.text.contains('File')->count(true)>0)]responseType: 'blob',[/if]
+      [if (self.annotations.text.contains('Form')->count(true)>0)]"Content-Type": "multipart/form-data", [/if]
+    }
+  });
+};
+
+export default [self.name.toCamelCase() /];
+[/file]
+[/template]

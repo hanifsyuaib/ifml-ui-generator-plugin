@@ -1,0 +1,39 @@
+[comment encoding = UTF-8 /]
+[module DetailContainer('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateDetailContainer(detailElement: Details, page : ViewContainer, selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	singularName: String = self.name.tokenize()->at(2);
+	isCorrelatedWithAnotherComponent: Boolean = self.inInteractionFlows->notEmpty()
+}]
+[generateCheckPermissionStart()/]
+[if isMobileFirst]
+<Layouts.DetailContainerLayoutMobileFirst
+[else]
+<Layouts.DetailContainerLayout
+[/if]
+	title={"[self.name /]"}
+	singularName={"[singularName.toPascalCase()/]"}
+	items={['{'/][for (db : DataBinding | dataBindings) separator (', ')]...[db.name.toCamelCase()/][/for]['}'/]}
+	isLoading={isLoading.[self.name.toCamelCase()/]}
+	isCorrelatedWithAnotherComponent={[isCorrelatedWithAnotherComponent/]}
+>
+	<[self.name.toPascalCase() /] {...{ data : { [for (db : DataBinding | dataBindings) separator (', ')]...[db.name.toCamelCase()/][/for] }}} />
+[if isMobileFirst]
+</Layouts.DetailContainerLayoutMobileFirst>
+[else]
+</Layouts.DetailContainerLayout>
+[/if]
+[generateCheckPermissionEnd()/]
+[/template]
+
+[template public generateCheckPermissionStart(detail : Details)]
+[if (self.eInverse(Viewpoint)->notEmpty())]{ checkPermission("[self.eInverse(Viewpoint)->first().name/]") && ( [/if]
+[/template]
+
+[template public generateCheckPermissionEnd(detail : Details)]
+[if (self.eInverse(Viewpoint)->notEmpty())])} [/if]
+[/template]

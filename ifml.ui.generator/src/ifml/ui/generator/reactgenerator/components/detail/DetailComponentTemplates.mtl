@@ -1,0 +1,101 @@
+[comment encoding = UTF-8 /]
+[module DetailComponentTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::reactgenerator::variations::EventVariations/]
+[import ifml::ui::generator::services::PortParser /]
+
+[template public generateDetailComponentImport(detailElement : Details,page : ViewContainer, selectedTemplate : String, framework: String)]
+import React, { useContext } from 'react';
+import { useNavigate, Link } from "react-router";
+import { useAuth } from '@/commons/auth';
+import { Button, Detail, VisualizationAttr, Modal, Spinner } from '@/commons/components';
+[for (event : ViewElementEvent | detailElement.getViewElementEvents())]
+[event.generateEventImport(framework)/]
+[/for]
+[for (window : IFMLWindow | page.eAllContents(IFMLWindow))]
+[for (event : ViewElementEvent | window.getViewElementEvents())]
+[event.generateEventImport(framework)/]
+[/for]
+[/for]
+import * as Layouts from "@/commons/layouts";
+[/template]
+
+[template public generateDetailComponentHooks(detailElement : Details,page : ViewContainer, selectedTemplate : String, isMobileFirst: Boolean, framework: String)]
+  const { checkPermission } = useAuth();
+  const navigate = useNavigate();
+  [for (window : IFMLWindow | page.eContents(IFMLWindow))]
+  [if window.isModal]
+  const ['[showModal'/][window.name.toPascalCase()/], setShowModal[window.name.toPascalCase()/][']'/] = React.useState(false); 
+  [/if]	  
+  [/for]
+  [for (event : ViewElementEvent | detailElement.getViewElementEvents())]
+  [let nav : NavigationFlow = event.getNavFlow()]
+  [if (nav.targetInteractionFlowElement.oclIsKindOf(IFMLAction))]
+  [let target : IFMLAction = nav.targetInteractionFlowElement]
+  const [event.name.toCamelCase() /] = async () => {
+    await [target.name.toCamelCase() /]({
+      [for (param : ParameterBinding | nav.getParamBinding())]
+      [param.targetParameter.name.toCamelCase() /]: data.[param.sourceParameter.name.toCamelCase() /],
+      [/for]
+    });
+	[if event.name.toCamelCase().equalsIgnoreCase('hapus') and detailElement.inInteractionFlows->notEmpty()]
+	window.location.reload()
+	[else]
+	navigate('[if isMobileFirst]/mobile[/if][target.getActionEvent().getNavFlow().targetInteractionFlowElement.annotations.text /]');
+	[/if]
+  }
+  [/let]
+  [else]
+  [let target : ViewContainer = nav.targetInteractionFlowElement]
+    [if (not target.oclIsTypeOf(IFMLWindow))]
+  const [event.name.toCamelCase() /] = async () => {
+    navigate(
+      '[if isMobileFirst]/mobile[/if][target.annotations.text /]?'
+      [for (param : ParameterBinding | nav.getParamBinding())]
+      + `[param.targetParameter.name.toCamelCase() /]=${data.[param.sourceParameter.name.toCamelCase() /]}`
+      [if (param.followingSiblings()->notEmpty())]+ '&'[/if]
+      [/for]
+    );
+  };
+    [/if]
+  [/let]
+[comment]module[/comment]
+ [let target : IFMLPort = nav.targetInteractionFlowElement]
+  const [event.name.toCamelCase() /] = async () => {
+    navigate(
+      '[if isMobileFirst]/mobile[/if][event.getNavFlow().targetInteractionFlowElement.name.getNav().targetInteractionFlowElement.annotations.text/]?'
+      [for (param : ParameterBinding | event.getNavFlow().getParamBinding())]
+      + `[param.targetParameter.name.toCamelCase() /]=${data.[param.sourceParameter.name.toCamelCase() /]}`
+      [if (param.followingSiblings()->notEmpty())]+ '&'[/if]
+      [/for]
+    );
+  };
+  [/let]
+  [/if]
+  [/let]
+  [/for]
+
+  [for (window : IFMLWindow | page.eAllContents(IFMLWindow))]
+  [for (event : ViewElementEvent | window.getViewElementEvents())]
+  [let nav : NavigationFlow = event.getNavFlow()]
+  [if (nav.targetInteractionFlowElement.oclIsKindOf(IFMLAction))]
+  [let target : IFMLAction = nav.targetInteractionFlowElement]
+  const [event.name.toCamelCase() /] = async () => {
+    await [target.name.toCamelCase() /]({
+      [for (param : ParameterBinding | nav.getParamBinding())]
+      [param.targetParameter.name.toCamelCase() /]: data.[param.sourceParameter.name.toCamelCase() /],
+      [/for]
+    });
+	[if event.name.toCamelCase().equalsIgnoreCase('hapus') and detailElement.inInteractionFlows->notEmpty()]
+	window.location.reload()
+	[else]
+    navigate('[if isMobileFirst]/mobile[/if][target.getActionEvent().getNavFlow().targetInteractionFlowElement.annotations.text /]');
+	[/if]
+  };
+  [/let]
+  [/if]
+  [/let]
+  [/for]
+  [/for]
+[/template]

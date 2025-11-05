@@ -1,0 +1,121 @@
+[comment encoding = UTF-8 /]
+[module ActionService('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ActionServiceUtils /]
+
+[**
+ *  Generates the file responsible for GET API call. File returns an Axios Response. 
+ *  @param dataBinding the data to fetch from API 
+ *  @param directoryName the feature directory this service belongs to 
+ */]
+[template public generateGetServiceFile(dataBinding : DataBinding, directoryName: String, framework: String) 
+? (framework.equalsIgnoreCase('React')) 
+{
+	isDependentService: Boolean = self.eContents(Annotation)->exists(a | a.text.contains('Depend'));
+}]
+[if self.uniformResourceIdentifier->notEmpty()]
+[file ('src/' + directoryName + '/services/get' + self.name.toPascalCase() + '.js', false)]
+import axios from "axios";
+import tokenManager from "@/commons/utils/token";
+import environment from "@/commons/utils/environment";
+import { notifyError } from "@/commons/utils/toaster";
+
+const get[self.name.toPascalCase() /] = ([if isDependentService]dynamicEndpoint[else]params = {}[/if]) => {
+	const { getToken } = tokenManager();
+	const token = getToken();
+	[if not isDependentService]let paramsGet = Object.assign(params, {token});[/if]
+	return axios.get(`${environment.rootApi}/[self.uniformResourceIdentifier /]`, {
+		[if not isDependentService]params: paramsGet,[/if]		
+		headers: {
+			'Authorization': token,
+		}
+	}).catch((error) => {
+		console.error(error);
+		notifyError(error);
+	})
+} 
+
+export default get[self.name.toPascalCase() /]
+[/file]
+[/if]
+[/template]
+
+[**
+ *  Generates the file responsible for API calls. File returns an Axios Response. 
+ *  @param action the API call method object 
+ *  @param directoryName the feature directory this service belongs to 
+ */]
+[template public generateActionServiceFile(action : IFMLAction, directoryName: String, endpoint: String, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim()) 
+{
+	method: String = self.getAnnotationText();
+	form: Form = self.inInteractionFlows->asSequence()->first().eContainer().eContainer().oclAsType(Form)
+}]
+[file ('src/' + directoryName + '/services/' + action.name.toCamelCase() + '.js', false)]
+[if method.contains('SHARE')]
+const [self.name.toCamelCase() /] = async () => {
+	try {
+		if (navigator.share) {
+			await navigator.share({
+				url: window.location.href,
+			});
+		} else {
+			try {
+				await navigator.clipboard.writeText(window.location.href);
+				alert('Link berhasil disalin!');
+			} catch (error) {
+				alert('Gagal menyalin link!');
+			}
+		}
+	} catch (error) {
+		alert('Gagal berbagi link!');
+	}
+}
+[else]
+import axios from 'axios'
+import tokenManager from '@/commons/utils/token'
+import environment from '@/commons/utils/environment'
+[if method.contains('DELETE')]import cleanFormData from '@/commons/utils/cleanFormData'[/if]
+
+const [self.name.toCamelCase() /] = (data = {}) => {
+	let body = data;
+	[if (Sequence{'PUT', 'POST'}->includes(method) and form.hasFileInput())]
+	const formData = new FormData();
+	Object.entries(data).forEach((['[' /]key, value [']' /]) => {
+		if (Array.isArray(value) && value.every(item => item instanceof File)) {
+			value.forEach(file => formData.append(key, file));
+		} else {
+			formData.append(key, value);
+		}
+	});
+	body = formData;
+	[/if]
+
+	const { getToken } = tokenManager();
+	const token = getToken();
+	[if method.contains('GET')]let paramsGet = Object.assign(body, {token});[/if]
+	return axios.[method.tokenize()->first().toLower() /](`${environment.rootApi}/[self.getFeatureEndpoint(method) /]/[endpoint /]`, [if not method.contains('DELETE') and not method.contains('GET')]body,[/if]
+	{
+		[if method.contains('GET')]params: paramsGet,[else]params: { token },[/if]
+		[if method.contains('DELETE')]data: cleanFormData(body),[/if]
+		headers: {
+			'Authorization': token,
+			[if (self.hasDownloadEvent())]responseType: 'blob',[/if]
+		}
+	})[if (self.hasDownloadEvent())].then((response) => {
+		const url = window.URL.createObjectURL(new Blob(['['/]response.data]));
+		const link = document.createElement('a');
+		link.href = url;
+		var filename = response.headers['['/]'Content-Disposition'].split('filename=')['['/]1].split(';')['['/]0];
+		link.setAttribute('download', filename);
+		document.body.appendChild(link);
+		link.click();
+	})
+	[/if] 
+} 
+[/if]
+
+export default [self.name.toCamelCase() /]
+[/file]
+[/template]

@@ -1,0 +1,10 @@
+[comment encoding = UTF-8 /]
+[module Routes('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.w3.org/XML/1998/namespace')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::reactgenerator::RoutesTemplates /]
+[import ifml::ui::generator::reactnativegenerator::RoutesTemplates /]
+
+[template public generateRoute(element: InteractionFlowModelElement, directoryName: String, isMobileFirst: Boolean, framework: String) post(trim())]
+[self.generateRouteImpl(directoryName, isMobileFirst, framework) /]
+[/template]

@@ -1,0 +1,233 @@
+[comment encoding = UTF-8 /]
+[module WindowTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::reactgenerator::variations::FormVariations /]
+[import ifml::ui::generator::services::tokenizeAction /]
+[import ifml::ui::generator::services::PortParser /]
+
+[template public generateServiceImport(window: IFMLWindow, dataBindings: Sequence(DataBinding), framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[for (db : DataBinding | dataBindings)]
+[if (dataBindings->notEmpty())]
+import get[db.name.toPascalCase() /] from '../services/get[db.name.toPascalCase() /]'
+[/if]
+[/for]
+[/template]
+
+[template public generateState(window : IFMLWindow, dataBindings: Sequence(DataBinding), framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+const ['[showModal'/][window.name.toPascalCase()/], setShowModal[window.name.toPascalCase()/][']'/] = React.useState(false);
+[for (db : DataBinding | dataBindings)]
+[if (dataBindings->notEmpty())]
+const ['[isLoading'/], setIsLoading[']'/] = React.useState(false);
+const ['[' + db.name.toCamelCase() + ', set' + db.name.toPascalCase() +  ']' /] = React.useState()
+const formatCurrency = (amount) => {
+	return new Intl.NumberFormat("id-ID", {
+	style: "currency",
+	currency: "IDR",
+	}).format(amount);
+};
+[/if]
+[/for]
+[/template]
+
+[template public generateModalClick(window : IFMLWindow,  selectedTemplate : String, isMobileFirst: Boolean, forms: Sequence(Form), framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[for (form : Form | forms)]
+[if (forms->notEmpty())]
+[form.generateComponentModalHooks(selectedTemplate, isMobileFirst, window.name)/]
+[/if]
+[/for]
+[/template]
+
+[template public generateModalClick(window : IFMLWindow, singularName : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[for (event : ViewElementEvent | self.getViewElementEvents())]
+  [let nav : NavigationFlow = event.getNavFlow()]
+  [if (nav.targetInteractionFlowElement.oclIsKindOf(IFMLAction))]
+	
+  [let target : IFMLAction = nav.targetInteractionFlowElement]
+  const [event.name.toCamelCase() /] = async (['selected'/][window.name.toPascalCase()/]) => {
+    await [target.name.toCamelCase() /]({
+      [for (param : ParameterBinding | nav.getParamBinding())]
+      [param.sourceParameter.name /]: ['selected'/][window.name.toPascalCase()/].[param.sourceParameter.name /],
+      [/for]
+    });
+	[if event.name.toCamelCase().equalsIgnoreCase('hapus')]
+		window.location.reload()
+	[else]
+		navigate('[if isMobileFirst]/mobile[/if][target.getActionEvent().getNavFlow().targetInteractionFlowElement.annotations.text /]');
+	[/if]
+  }
+  [/let]
+  [else]
+  [let target : ViewContainer = nav.targetInteractionFlowElement]
+    [if (not target.oclIsTypeOf(IFMLWindow))]
+  const [event.name.toCamelCase() /] = async (['selected'/][window.name.toPascalCase()/]) => {
+    navigate(
+      '[if isMobileFirst]/mobile[/if][target.annotations.text /]?'
+      [for (param : ParameterBinding | nav.getParamBinding())]
+      + `[param.targetParameter.name.toCamelCase() /]= ${['selected'/][window.name.toPascalCase().toPascalCase()/].[param.sourceParameter.name /]}`
+      [if (param.followingSiblings()->notEmpty())]+ '&'[/if]
+      [/for]
+    );
+  };
+    [/if]
+  [/let]
+[comment]module[/comment]
+	[let target : IFMLPort = nav.targetInteractionFlowElement]
+  const [event.name.toCamelCase() /] = async () => {
+    navigate(
+      '[if isMobileFirst]/mobile[/if][event.getNavFlow().targetInteractionFlowElement.name.getNav().targetInteractionFlowElement.annotations.text/]?'
+      [for (param : ParameterBinding | event.getNavFlow().getParamBinding())]
+      + `[param.targetParameter.name.toCamelCase() /]=['selected'/][singularName.toPascalCase()/].[param.sourceParameter.name /]`
+      [if (param.followingSiblings()->notEmpty())]+ '&'[/if]
+      [/for]
+    );
+  };
+	[/let]
+	[/if]
+[/let]
+[/for]
+[/template]
+
+[template public generateUseEffect(window : IFMLWindow, dataBindings: Sequence(DataBinding), Forms: Sequence(Form), framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[let dataBindings: Sequence(DataBinding) = window.eAllContents(DataBinding)]
+[if (dataBindings->notEmpty())]
+React.useEffect(() => {
+if( ['showModal'/][window.name.toPascalCase()/] && ['selected'/][window.name.toPascalCase()/]){
+	const fetchData = async () => {
+		try {
+			setIsLoading(prev => ({...prev, [self.name.toCamelCase()/]: true}))
+			[for (db : DataBinding | dataBindings)]
+			const { data: [db.name.toCamelCase() /] } = await get[db.name.toPascalCase() /]({ 
+			[/for]
+			[for (p : IFMLParameter | self.getParameter()) separator (', ')] [p.name/] :  ['selected'/][window.name.toPascalCase()/]?.[p.name/]
+			[/for]
+})
+			[for (db : DataBinding | dataBindings)]
+			set[db.name.toPascalCase() /]([db.name.toCamelCase() /].data)
+			[for (form : Form | Forms)]
+			[if (Forms->notEmpty())]
+				reset([db.name.toCamelCase() /].data)
+			[/if]
+			[/for]
+			[/for]
+		} finally {
+			setIsLoading(prev => ({...prev, [self.name.toCamelCase()/]: false}))
+		}
+	}
+	fetchData();
+}
+}, ['[showModal'/][window.name.toPascalCase()/],['selected'/][window.name.toPascalCase()/][']'/]);
+[/if]
+[/let]
+[/template]
+
+[template public generateModalView(window: IFMLWindow, detailElement : ViewElement,page : ViewContainer, selectedTemplate : String, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[if (window.isModal)]
+<Modal
+   isShow={showModal[window.name.toPascalCase()/]}
+   title={"[window.name/]"}
+   [for (event : ViewElementEvent | window.getViewElementEvents())]
+   [if event.name.toCamelCase().equalsIgnoreCase('hapus')]
+   text={"Are you sure want to proceed?"}
+   [/if]
+   [/for]
+>
+   <Link to=''><Button variant="tertiary" onClick={() => setShowModal[window.name.toPascalCase()/](false)}>Batal</Button></Link>
+  [for (event : ViewElementEvent | window.getViewElementEvents())]
+  [event.generateButtonWithOnClick(framework) /]
+  [/for]
+</Modal>,
+  [/if]
+[/template]
+
+[template public generateModalView(window : IFMLWindow, selectedTemplate : String, itemName : String,singularName : String, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[if (window.isModal)]
+<Modal
+isShow={showModal[window.name.toPascalCase()/]}
+title={"[window.name/]"}
+[for (event : ViewElementEvent | window.getViewElementEvents())]
+[if event.name.toCamelCase().equalsIgnoreCase('hapus')]
+text={"Are you sure want to proceed?"}
+[/if]
+[/for]
+>
+[let dataBindings: Sequence(DataBinding) = window.eAllContents(DataBinding)]
+[if (dataBindings->notEmpty())]
+{ 
+    isLoading.[window.name.toCamelCase()/]  ? (
+    <div className="flex justify-center items-center h-full">
+      <Spinner />
+    </div>
+  ) : (
+ 	 <>
+	  [for (db : DataBinding | dataBindings)]
+	  {[db.name.toCamelCase()/] && (
+		[let form: Sequence (Form) = window.eAllContents(Form)]
+        [if (form -> notEmpty())]
+		 <div className="grid grid-cols-1  gap-6">
+		[form.generateFormModalComponent(selectedTemplate, false,window.name, framework)/]
+		[else]
+		 <div className="grid grid-cols-1  gap-6 p-4">
+		[/if]
+	  [/let]
+      [for (attr : VisualizationAttribute | db.eAllContents(VisualizationAttribute))]
+		<div className="grid grid-cols-['[6rem_auto_1fr]'/] items-start gap-2 mb-3">
+			<div className="font-bold text-left break-words">[attr.name/]</div>
+            <div className="font-bold text-center w-6">:</div>
+			[if attr.annotations->notEmpty()]
+			[if attr.annotations->asSequence()->first().text.equalsIgnoreCase('isCurrency')]
+            <div className="font-bold text-['[#008080]'/] text-right break-words">
+            	{formatCurrency([db.name.toCamelCase()/]?.[attr.featureConcept.name.toCamelCase()/])}
+            </div>
+			[/if]
+			[else]
+			<div className="font-bold text-['[#008080]'/] text-right break-words">{[db.name.toCamelCase()/]?.[attr.featureConcept.name.toCamelCase()/]}
+			</div>
+			[/if]
+          </div>
+      [/for]
+      [/for]
+    	</div>
+		)}
+	 </>
+  )
+}
+[elseif ]
+	[let form: Sequence (Form) = window.eAllContents(Form)]
+	[if (form -> notEmpty())]
+	<>
+		<div className="grid grid-cols-1  gap-6">
+			[form.generateFormModalComponent(selectedTemplate, false,window.name, framework)/]
+		</div>
+	</>
+	[/if]
+	[/let]
+[/if]
+[/let]
+
+[let form: Sequence (Form) = window.eAllContents(Form)]
+	[if (form -> isEmpty())]
+		<Link to=''><Button className={`w-full`} variant="tertiary" onClick={() => setShowModal[window.name.toPascalCase()/](false)}>Batal</Button></Link>
+	[/if]
+[/let]
+
+[for (event : ViewElementEvent | window.getViewElementEvents())]
+<Button
+  id="[event.id /]"
+  variant=[if (event.isAnnotationTextIncludes('Danger'))]"danger"[elseif event.eClass().name.contains('Submit')]type="submit"[else]"primary"[/if]
+  onClick={() => [event.name.toCamelCase() /](['selected'/][window.name.toPascalCase()/])}
+>
+  [event.name.tokenize()->at(1) /]
+</Button>
+[/for]
+</Modal>,
+[/if]
+[/template]

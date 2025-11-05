@@ -1,0 +1,31 @@
+[comment encoding = UTF-8 /]
+[module DetailComponent('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::services::Watermark/]
+[import ifml::ui::generator::reactnativegenerator::components::detail::DetailComponentTemplates/]
+[import ifml::ui::generator::reactnativegenerator::components::detail::DetailComponentView/]
+
+[**
+ * Generate the file of a Detail component
+ * @param detailElement an IFML Detail object, to be transformed into a dedicated feature's detail component
+ */]
+[template public generateDetailComponent(detailElement : Details, page: ViewContainer,  directoryName: String, selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim()) {
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	componentName: String = self.name.toPascalCase();
+}]
+[file ('src/' + directoryName + '/components/' + componentName + getFileExtension(framework), false)]
+[generateWatermark()/]
+[self.generateDetailComponentImport(page, selectedTemplate, framework)/]
+
+const [componentName /] = ({ data }) => {
+  [self.generateDetailComponentHooks(page, selectedTemplate, isMobileFirst, framework)/]
+  return (
+    [self.generateDetailComponentView(page,selectedTemplate, isMobileFirst, framework)/]
+  );
+};
+
+export default [componentName /];
+[/file]
+[/template]

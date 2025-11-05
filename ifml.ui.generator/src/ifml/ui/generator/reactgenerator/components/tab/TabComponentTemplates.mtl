@@ -1,0 +1,14 @@
+[comment encoding = UTF-8 /]
+[module TabComponentTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateTabComponentImport(tabContainer: ViewContainer, selectedTemplate : String)]
+import React, { useContext } from 'react';
+import { Tab } from '@/commons/components'
+[for (tab: ViewContainer | self.eContents(ViewContainer))]
+import [tab.name.toPascalCase()/] from '../containers/[tab.name.toPascalCase()/].jsx'
+[/for]
+[/template]
+
+[template public generateTabComponentHooks(tabContainer: ViewContainer, selectedTemplate : String, isMobileFirst: Boolean)]
+[/template]

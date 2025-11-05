@@ -1,0 +1,63 @@
+[comment encoding = UTF-8 /]
+[module Menus('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.w3.org/XML/1998/namespace')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[query private getLabel(menus: ViewContainer) : Bag(String) = self.annotations.text.replace('isAdditional', '') /]
+[query private getId(menus: ViewContainer) : String = self.id /]
+[query private isMobileFirst(menus: ViewContainer) : Boolean = self.eAllContents(NavigationFlow)->first().targetInteractionFlowElement.siblings(Annotation)->first().text.contains('isMobileFirst') /]
+
+[template public generateMenu(viewContainer : ViewContainer) ? ( self.isLandmark )]
+[if (self.annotations->notEmpty() and not self.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst'))]
+	[if (self.eContainer(ViewContainer)->notEmpty())] 
+	[generateSubmenu(self) /]
+	[else]
+	[generateParentMenu(self) /]
+	[/if]
+[/if]
+[/template]
+
+[template private generateRoutesLink(menus : ViewContainer) post (trim())]
+[if (self.eContents(ViewContainer)->notEmpty())]#
+[elseif (self.eAllContents(NavigationFlow)->notEmpty())] [if (self.isMobileFirst())]/mobile[/if][self.eAllContents(NavigationFlow)->first().targetInteractionFlowElement.annotations.text /]
+[else] /[self.name.toLower() /]
+[/if]
+[/template]
+
+[template private generatePermission(menus: ViewContainer) post (trim())]
+[if (self.eContents(ViewElementEvent).eContents(NavigationFlow)->notEmpty())]
+[let viewContainer : ViewContainer = self.eContents(ViewElementEvent).eContents(NavigationFlow)->first().targetInteractionFlowElement]
+[if (viewContainer.eInverse(Viewpoint)->notEmpty())]
+[viewContainer.eInverse(Viewpoint)->first().name/]
+[/if]
+[/let]
+[/if]
+[/template]
+
+[template private generateParentMenu(viewContainer : ViewContainer)]
+[file ('src/menus.js', true)]
+addMenu({
+	id: '[self.getId() /]',
+	route: '[self.generateRoutesLink() /]',
+    label: '[self.getLabel() /]',
+    permission: '[self.generatePermission() /]',
+	subMenus: ['[]'/],
+})
+[/file]
+[/template]
+
+[template private generateSubmenu(viewContainer : ViewContainer) {
+	parent: ViewContainer = self.eContainer(ViewContainer);
+}]
+[file ('src/menus.js', true)]
+addSubMenu('[parent.getLabel() /]', {
+	id: '[self.getId() /]',
+	route: '[self.generateRoutesLink() /]',
+	label: '[self.getLabel() /]',
+    permission: '[self.generatePermission() /]',
+	[if (self.eContents(ViewContainer)->notEmpty())]subMenus: ['[]'/],[/if]
+})
+[/file]
+[/template]
+
+

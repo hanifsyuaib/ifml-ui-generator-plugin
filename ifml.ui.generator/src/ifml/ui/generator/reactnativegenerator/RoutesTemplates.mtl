@@ -1,0 +1,59 @@
+[comment encoding = UTF-8 /]
+[module RoutesTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.w3.org/XML/1998/namespace')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateRouteImpl(element: InteractionFlowModelElement, directoryName: String, isMobileFirst: Boolean, framework: String)
+? (framework.equalsIgnoreCase('React Native')) post(trim()){
+	usesRequireAuth: Boolean = self.eContents(ViewContainer)->exists(vc | vc.eInverse(Viewpoint)->notEmpty());
+}]
+[if (usesRequireAuth or element.eInverse(Viewpoint)->notEmpty())]
+import RequireAuth from "../commons/auth/RequireAuth";
+[/if]
+import React from 'react';
+[if directoryName.equalsIgnoreCase('home')]
+[else]
+[for (page : ViewContainer | self.eContents(ViewContainer))]
+import [page.name.toPascalCase() /] from './containers/[page.name.toPascalCase() /]'
+[/for]
+
+const [directoryName /]Routes = ['['/]
+[comment]Route definitions are sorted by most specific to least specific.[/comment]
+[for (page : ViewContainer | self.eContents(ViewContainer)->sortedBy(x | x.viewElements->exists(e | e.isType('Details')))->sortedBy(isDefault)) separator(',\n')]
+[page.generateRoutesObject(isMobileFirst)/]	
+[/for]
+['\n]'/]
+[/if]
+
+export default [directoryName /]Routes
+[/template]
+
+[template protected generateRoutesObject(vc: InteractionFlowModelElement, isMobileFirst: Boolean) post(trim())]
+[if vc.isType('ViewContainer') or vc.isType('ModifiedViewContainer') or vc.isType('AddedViewContainer')]
+  { 
+    path: "[vc.annotations.text /]",
+    [if (vc.eInverse(Viewpoint)->notEmpty())]
+    element: <RequireAuth permissionNeeded="[vc.eInverse(Viewpoint)->first().name/]" [if (isMobileFirst)]isMobileFirst[/if]><[vc.oclAsType(ViewContainer).name.toPascalCase() /]/></RequireAuth>
+    [else]
+    element: <[vc.oclAsType(ViewContainer).name.toPascalCase() /] />,
+    [/if] 
+  }
+[elseif vc.isType('ModuleDefinition') or vc.isType('DeltaModuleDefinition')]
+  { 
+    path: "[vc.annotations.text /]",
+    [if (vc.eInverse(Viewpoint)->notEmpty())]
+    element: <RequireAuth permissionNeeded="[vc.eInverse(Viewpoint)->first().name/]" [if (isMobileFirst)]isMobileFirst[/if]><[vc.oclAsType(ModuleDefinition).name.toPascalCase() /]/></RequireAuth>
+    [else]
+    element: <[vc.oclAsType(ModuleDefinition).name.toPascalCase() /] />,
+    [/if] 
+  }
+[/if]
+[/template]
+
+[template protected generateHomeRoute(element: InteractionFlowModelElement, directoryName: String, isMobileFirst: Boolean)]
+import Home from "./containers/Home";
+
+const [directoryName /]Routes = ['['/] 
+[self.generateRoutesObject(isMobileFirst)/]
+['\n]'/]
+[/template]

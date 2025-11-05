@@ -1,0 +1,160 @@
+[comment encoding = UTF-8 /]
+[module MenuRoutesGenerator('http://www.eclipse.org/uml2/5.0.0/UML', 'http://org/eclipse/emf/ecp/view/categorization/model', 'http://www.omg.org/spec/20130218/core', 'http://www.w3.org/XML/1998/namespace')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::nav::Menus/]
+[import ifml::ui::generator::reactgenerator::MenuRoutesGeneratorTemplates/]
+
+[import ifml::ui::generator::reactnativegenerator::MenuRoutesGeneratorTemplates/]
+
+[template public generateMenuRoutes(model : InteractionFlowModel, frameworkSelection: String)]
+[self.generateCommonImportRoutes(frameworkSelection) /]
+
+[for (menu : ViewContainer | self.eAllContents(ViewContainer))]
+[if (menu.eContents(ViewElementEvent).eContents(NavigationFlow)->notEmpty())]
+[let container : InteractionFlowModelElement = menu.eContents(ViewElementEvent).eContents(NavigationFlow)->first().targetInteractionFlowElement.eContainer(InteractionFlowModelElement)]
+[if container.annotations->isEmpty() or not container.annotations->asSequence()->first().text.equalsIgnoreCase('AddedFeature')]
+[menu.generateMenu() /]
+[/if]
+[/let]
+[else]
+[menu.generateMenu() /]
+[/if]
+[/for]
+
+[for (menu : ViewContainer | self.eContents(ViewContainer))]
+[if (menu.isType('IFMLMenu') and menu.eAllContents(NavigationFlow)->notEmpty() and menu.isLandmark)]
+[for (nav: NavigationFlow| menu.eAllContents(NavigationFlow))]
+[if(nav.eContainer(ViewElementEvent).eContainer(ViewContainer).isLandmark)]
+[let container : ViewContainer = nav.targetInteractionFlowElement.eContainer(ViewContainer)]
+[if container.annotations->isEmpty() or not container.annotations->asSequence()->first().text.equalsIgnoreCase('AddedFeature')]
+[self.generateImportRoutes(container.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[for (mod: IFMLModule|container.eAllContents(IFMLModule))]
+[self.generateImportRoutes(mod.moduleDefinition.name.toCamelCase(), frameworkSelection) /]
+[/for]
+[/let]
+[let container : ModuleDefinition = nav.targetInteractionFlowElement.eContainer(ModuleDefinition)]
+[if container.annotations->isEmpty() or not container.annotations->asSequence()->first().text.equalsIgnoreCase('AddedFeature')]
+[self.generateImportRoutes(container.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[for (mod: IFMLModule|container.eAllContents(IFMLModule))]
+[self.generateImportRoutes(mod.moduleDefinition.name.toCamelCase(), frameworkSelection) /]
+[/for]
+[/let]
+[/if]
+[/for]
+[/if]
+[/for]
+
+[self.generateCommonRoutes(frameworkSelection) /]
+
+[for (menu : ViewContainer | self.eContents(ViewContainer))]
+[if (menu.isType('IFMLMenu') and menu.eAllContents(NavigationFlow)->notEmpty()and menu.isLandmark)]
+[for (nav: NavigationFlow| menu.eAllContents(NavigationFlow))]
+[if(nav.eContainer(ViewElementEvent).eContainer(ViewContainer).isLandmark)]
+[let container : ViewContainer = nav.targetInteractionFlowElement.eContainer(ViewContainer)]
+[if (container.annotations->asSequence()->isEmpty())]
+[self.generateRoutes(container.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[for (mod: IFMLModule|container.eAllContents(IFMLModule))]
+[if (mod.moduleDefinition.annotations->isEmpty())]
+[self.generateRoutes(mod.moduleDefinition.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[/for]
+[/let]
+[let container : ModuleDefinition = nav.targetInteractionFlowElement.eContainer(ModuleDefinition)]
+[if (container.annotations->isEmpty())]
+[self.generateRoutes(container.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[for (mod: IFMLModule|container.eAllContents(IFMLModule))]
+[if (mod.moduleDefinition.annotations->isEmpty())]
+[self.generateRoutes(mod.moduleDefinition.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[/for]
+[/let]
+[/if]
+[/for]
+[/if]
+[/for]
+
+[self.generateMobileRoutes(frameworkSelection) /]
+
+[for (menu : ViewContainer | self.eContents(ViewContainer))]
+[if (menu.isType('IFMLMenu') and menu.eAllContents(NavigationFlow)->notEmpty()and menu.isLandmark)]
+[for (nav: NavigationFlow| menu.eAllContents(NavigationFlow))]
+[if(nav.eContainer(ViewElementEvent).eContainer(ViewContainer).isLandmark)]
+[let container : ViewContainer = nav.targetInteractionFlowElement.eContainer(ViewContainer)]
+[if (container.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst'))]
+[self.generateRoutes(container.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[for (mod: IFMLModule|container.eAllContents(IFMLModule))]
+[if (mod.moduleDefinition.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst'))]
+[self.generateRoutes(mod.moduleDefinition.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[/for]
+[/let]
+[let container : ModuleDefinition = nav.targetInteractionFlowElement.eContainer(ModuleDefinition)]
+[if (container.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst'))]
+[self.generateRoutes(container.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[for (mod: IFMLModule|container.eAllContents(IFMLModule))]
+[if (mod.moduleDefinition.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst'))]
+[self.generateRoutes(mod.moduleDefinition.name.toCamelCase(), frameworkSelection) /]
+[/if]
+[/for]
+[/let]
+[/if]
+[/for]
+[/if]
+[/for]
+
+[comment][for (menuList : String | self.eAllContents(ViewContainer)
+	->select(menu | menu.isLandmark and 
+		not menu.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst') and
+		menu.eContents(ViewContainer)->isEmpty() and
+		menu.eAllContents(NavigationFlow)->notEmpty() and
+		menu.eAllContents(NavigationFlow)->first().targetInteractionFlowElement.siblings(Annotation)
+		->isEmpty())
+	->collect(menu | menu.name.toCamelCase())
+	->asOrderedSet()
+)]
+[self.generateImportRoutes(menuList, frameworkSelection) /]
+[/for]
+
+[for (page : String | self.eAllContents(ViewContainer)
+	->select(page | page.annotations->asSequence()->notEmpty() 
+	and page.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst'))
+	->collect(page | page.name.toCamelCase())
+	->asOrderedSet()
+)]
+[self.generateImportRoutes(page, frameworkSelection) /]
+[/for]
+
+[self.generateCommonRoutes(frameworkSelection) /]
+
+[for (menuList : String | self.eAllContents(ViewContainer)
+	->select(menu | menu.isLandmark and 
+		menu.eContents(ViewContainer)->isEmpty() and
+		menu.eAllContents(NavigationFlow)->notEmpty() and
+		menu.eAllContents(NavigationFlow)
+		->first().targetInteractionFlowElement.siblings(Annotation)->isEmpty())
+	->collect(menu | menu.name.toCamelCase())
+	->asOrderedSet()
+)]
+[self.generateRoutes(menuList, frameworkSelection) /]
+[/for]
+
+[self.generateMobileRoutes(frameworkSelection) /]
+
+[for (page : String | self.eAllContents(ViewContainer)
+	->select(page | page.annotations->asSequence()->notEmpty() 
+	and page.annotations->asSequence()->first().text.equalsIgnoreCase('isMobileFirst'))
+	->collect(page | page.name.toCamelCase())
+	->asOrderedSet()
+)]
+[self.generateRoutes(page, frameworkSelection) /]
+[/for][/comment]
+
+[self.generateExportRoutes(frameworkSelection) /]
+[/template]

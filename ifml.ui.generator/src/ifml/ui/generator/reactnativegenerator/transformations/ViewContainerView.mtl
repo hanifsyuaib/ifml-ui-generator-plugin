@@ -1,0 +1,75 @@
+[comment encoding = UTF-8 /]
+[module ViewContainerView('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::transformations::List/]
+[import ifml::ui::generator::reactnativegenerator::containers::ListContainer/]
+[import ifml::ui::generator::transformations::Detail /]
+[import ifml::ui::generator::transformations::Form /]
+[import ifml::ui::generator::transformations::Tab /]
+[import ifml::ui::generator::transformations::BatchUpdate/]
+[import ifml::ui::generator::transformations::Event /]
+
+[template public generateViewContainerView(viewContainer: ViewContainer, directoryName: String, selectedTemplate: String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React Native'))
+{
+	viewElements: Sequence(ViewElement) = self.getViewElements();
+}] 
+
+  return (
+	  <>
+      [self.generateButtonPage(selectedTemplate, isMobileFirst, framework) /]
+	[for (selfContent : ViewElement | viewElements) after ('\n')]
+		[if (selfContent.isInType('ViewContainer') and selfContent.hasAnnotationWithText('Tab'))]
+[selfContent.oclAsType(ViewContainer).generateTab(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+		[elseif (selfContent.isInType('List'))]
+        	[if (selfContent.oclAsType(List).checkBatchUpdateForm())]
+[selfContent.oclAsType(List).generateBatchUpdate(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+			[else]
+[selfContent.oclAsType(List).generateList(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+			[/if]
+		[elseif (selfContent.isInType('Detail'))]
+[selfContent.oclAsType(Details).generateDetail(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+		[elseif (selfContent.isInType('Form'))]
+[selfContent.oclAsType(Form).generateForm(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+		[/if]
+	[/for]
+	  </>
+  )
+}
+
+[for (selfContent : ViewElement | viewElements) after ('\n')]
+[if (selfContent.isInType('List'))]
+[if (selfContent.name.startsWith('List'))]
+[selfContent.oclAsType(List).generateGridView(framework)/]
+[else]
+[selfContent.oclAsType(List).generateTableView(framework)/]
+[/if]
+[/if]
+[/for]
+
+export default [self.name.toPascalCase() /]
+[/template]
+
+[template public generateBlankPage(viewContainer: ViewContainer, framework: String)
+? (framework.equalsIgnoreCase('React Native')) post (trim())] 
+
+[/template]
+
+[template public generateHomePageView(viewContainer: ViewContainer, framework: String)
+? (framework.equalsIgnoreCase('React Native')) post (trim())] 
+
+[/template]
+
+[comment]	Generate events that belong to a page	[/comment]
+[template protected generateButtonPage(viewContainer: ViewContainer, selectedTemplate: String, isMobileFirst: Boolean, framework: String) post (trim())
+{
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+}]
+[if (events->notEmpty())]
+[for (event : ViewElementEvent | events->select(ev|not ev.name.contains('Kembali'))) after ('\n')]
+[event.generateVCButtonWithOnClick(isMobileFirst, framework)/]
+[/for]
+[/if]
+[/template]

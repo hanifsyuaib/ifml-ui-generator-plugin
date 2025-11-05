@@ -1,0 +1,91 @@
+[comment encoding = UTF-8 /]
+[module ListComponentTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::transformations::Window /]
+[import ifml::ui::generator::transformations::Field /]
+
+[template public generateListComponentImport(listElement : List, page: ViewContainer, selectedTemplate : String, framework: String)]
+import React from "react";
+import { useNavigation } from "@react-navigation/native";
+import { TableRow, TableCell, Button, Text, Modal } from "commons/components";
+import { Pressable, Flex, Icon, Menu } from "native-base";
+import { Entypo } from "@expo/vector-icons";
+import { useAuth } from "commons/auth";
+[for (window : IFMLWindow | page.eAllContents(IFMLWindow))]
+[window.generateWindowImport(framework)/]
+[for (event : ViewElementEvent | window.getViewElementEvents())]
+[event.generateEventImport(framework)/]
+[/for]
+[/for]
+[/template]
+
+[template public generateListComponentHooks(listElement : List, page : ViewContainer,selectedTemplate : String, isMobileFirst: Boolean, framework: String){
+	singularName: String = self.name.tokenize()->at(2);
+	itemName: String = singularName.toCamelCase() + 'Item';
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents()
+}]
+const navigation = useNavigation();
+const { checkPermission } = useAuth();
+[for (event : ViewElementEvent | self.getViewElementEvents())]
+	[let nav : NavigationFlow = event.getNavFlow()]
+		[if (nav.targetInteractionFlowElement.oclIsKindOf(IFMLWindow))]
+const ['[selected'/][nav.targetInteractionFlowElement.name.toPascalCase()/], setSelected[nav.targetInteractionFlowElement.name.toPascalCase()/][']'/] = React.useState(null);
+		[/if]
+	[/let]
+[/for]
+[if events->any(event | event.name.contains('Detail')) <> null ]
+	[let target : ViewContainer = self.getViewElementEvents()->any(event | event.name.contains('Detail')).getNavFlow().targetInteractionFlowElement]
+		[if (target.annotations.text.tokenize(':')->size() > 2)]
+const { [for (s: String| target.annotations.text.tokenize(':'))]
+				[if (not(s.startsWith('/')))]
+					[if (s.endsWith('/'))]
+  [s.replace('/.*',', ')/][/if][/if][/for] } = useParams();
+		[/if]
+	[/let]
+const detail = async ([itemName /]) => {
+  navigation.navigate([listElement.generateActionDetailPath(itemName, isMobileFirst) /]);
+};
+[elseif (not events->isEmpty())]  
+  [if (not self.getParameter()->isEmpty())]
+const { [for (p : IFMLParameter | self.getParameter()->filterParameterType('inout')) separator (', ')]
+[p.name.toCamelCase()/][/for] } = useParams();
+  [/if]
+[/if]
+[for (window : IFMLWindow | page.eContents(IFMLWindow))]
+[window.generateWindowHooks(singularName, selectedTemplate, false, isMobileFirst, framework)/]
+[/for]
+[/template]
+
+[template protected generateActionDetailPath(listElement : List, itemName : String, isMobileFirst: Boolean) {
+        eventDetail: ViewElementEvent = self.getViewElementEvents()->any(event | event.name.contains('Detail'));
+}]
+[let target : ViewContainer = eventDetail.getNavFlow().targetInteractionFlowElement]
+[let parameterBindingGroup: Sequence(ParameterBinding) = eventDetail.getNavFlow().getParamBinding()]
+"[target.annotations.text /]", {
+  [if parameterBindingGroup->notEmpty()]
+  [let param: String = eventDetail.eAllContents(ParameterBinding)->first().targetParameter.name.toCamelCase()]
+  [target.generateLink(itemName, param) /]
+  [/let]
+  [else]
+  [let param: String = target.getAnnotationText().tokenize(':')->last()]
+  [target.generateLink(itemName, param) /]
+  [/let]
+  [/if]
+}
+[/let]
+[/let]
+[/template]
+
+[template protected generateLink(target: ViewContainer, itemName:String, param: String)]
+[param /]: [itemName /]?.[param /],
+[/template]
+
+[template public generateFormModalComponentImport(listElement : List, page: ViewContainer, selectedTemplate : String, framework: String){
+	forms: Sequence (Form) = self.eAllContents(Form);
+	singularName: String = self.name.tokenize()->at(2);
+}]
+
+[/template]

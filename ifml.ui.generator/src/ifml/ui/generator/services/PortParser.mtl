@@ -1,0 +1,14 @@
+[comment encoding = UTF-8 /]
+[**
+ * The documentation of the module.
+ */]
+[module PortParser('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')/]
+
+[**
+ * The documentation of the query
+ * @param arg0
+ */]
+[query public getNav(arg0 : String) : NavigationFlow
+	= invoke('ifml.ui.generator.main.Generate_ui', 'getNav(java.lang.String)', Sequence{arg0})
+/]
+

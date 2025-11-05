@@ -1,0 +1,15 @@
+[comment encoding = windows-1252 /]
+[module FeatureModuleOrderer('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/data')/]
+
+[query public orderElements(arg0 : Sequence(OclAny)) : Sequence(OclAny)
+	= invoke('ifml.ui.generator.services.FeatureModuleOrderer', 'orderElements(java.util.List)', Sequence{arg0})
+/]
+
+[query public setCurrentFeature(arg0 : String) : OclVoid
+	= invoke('ifml.ui.generator.services.FeatureModuleOrderer', 'setCurrentFeature(java.lang.String)', Sequence{arg0})
+/]
+
+[query public setCurrentPage(arg0 : String) : OclVoid
+	= invoke('ifml.ui.generator.services.FeatureModuleOrderer', 'setCurrentPage(java.lang.String)', Sequence{arg0})
+/]
+

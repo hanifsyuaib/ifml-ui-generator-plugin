@@ -1,0 +1,416 @@
+[comment encoding = UTF-8 /]
+[module Utils('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::services::FeatureModuleOrderer/]
+[import ifml::ui::generator::generatorutils::ElementRetrievalUtils/]
+
+[query public getFileExtension(framework : String) : String = 
+  if framework.equalsIgnoreCase('React') then
+    '.jsx'
+  else if framework.equalsIgnoreCase('React Native') then
+    '.jsx'
+  else if framework.equalsIgnoreCase('Vue') then
+    '.vue'
+  else if framework.equalsIgnoreCase('Angular') then
+    '.ts'
+  else if framework.equalsIgnoreCase('Svelte') then
+    '.svelte'
+  else if framework.equalsIgnoreCase('Preact') then
+    '.jsx'
+  else 
+    '.js'
+  endif endif endif endif endif endif
+/]
+
+[query public getAnnotationText(target: ViewElement) : String = target.annotations->asSequence()->first().text /]
+[template public toCamelCase(string : String)][string.toLowerFirst().replaceAll(' ', '') /][/template]
+[template public toPascalCase(string : String)][string.replaceAll(' ', '') /][/template]
+[template public selectListType(string : String)][if (self.startsWith('List'))]Card[elseif (self.startsWith('Chart'))]Chart[else]Table[/if][/template]
+[query public isType(element: InteractionFlowModelElement, typeName : String) : Boolean = self.eClass().name.equalsIgnoreCase(typeName) /]
+[query public isInType(element: InteractionFlowModelElement, typeName : String) : Boolean = self.eClass().name.contains(typeName) /]
+[query public isInDeltaModule(element: InteractionFlowModelElement) : Boolean = self.isInType('Modified') or self.isInType('Added') or self.isInType('Removed') /]
+[query public getSlot(element : ViewComponentPart, direction: String) : ViewComponentPart = self.subViewComponentParts->any(x|x.eGet('direction').toString()=direction) /]
+[query public hasCheckboxField(listElement : List) : Boolean = not listElement.getSimpleFields()->select(f | f.name.contains('Checkbox'))->isEmpty()/]
+[query public hasParameter(element : ViewElement) : Boolean = 
+if self.oclIsKindOf(ViewContainer) then self.oclAsType(ViewContainer).getParameter()->exists(p | p.isType('IFMLParameter'))
+else
+	if self.oclIsKindOf(List) then self.oclAsType(List).getParameter()->exists(p | p.isType('IFMLParameter'))
+	else
+		if self.oclIsKindOf(Details) then self.oclAsType(Details).getParameter()->exists(p | p.isType('IFMLParameter'))
+		else self.oclAsType(Form).getParameter()->exists(p | p.isType('IFMLParameter'))
+		endif
+	endif
+endif /]
+
+[query public replaceLink(annotation : String, paramBindingGroup : Sequence(ParameterBinding), itemName : String) : String =
+  paramBindingGroup->iterate(paramBinding; result : String = annotation |
+      (if annotation.contains('?') and annotation.indexOf('?') < annotation.indexOf(paramBinding.sourceParameter.name.toCamelCase()) then 
+        (if paramBinding.sourceParameter.eContainer().oclIsKindOf(DataBinding) then
+           result.substring(1, result.indexOf(paramBinding.sourceParameter.name.toCamelCase()) + paramBinding.sourceParameter.name.toString().size() - 1) + '=${' 
+            + itemName + '.' + paramBinding.targetParameter.name.toCamelCase() + '}' + result.substring(result.indexOf(paramBinding.sourceParameter.name.toCamelCase()) + paramBinding.sourceParameter.name.toString().size())
+           else
+           result.substring(1, result.indexOf(paramBinding.sourceParameter.name.toCamelCase()) + paramBinding.sourceParameter.name.toString().size() - 1) + '=${' 
+            + paramBinding.targetParameter.name.toCamelCase() + '}' + result.substring(result.indexOf(paramBinding.sourceParameter.name.toCamelCase()) + paramBinding.sourceParameter.name.toString().size())
+           endif)
+      else
+        (result.substituteAll(':' + paramBinding.sourceParameter.name.toCamelCase(), (if paramBinding.sourceParameter.eContainer().oclIsKindOf(DataBinding) then
+           '${' + itemName + '.' + paramBinding.targetParameter.name.toCamelCase() + '}'
+           else
+           '${' + paramBinding.targetParameter.name.toCamelCase() + '}'
+           endif)
+         )) 
+      endif)
+    )
+/]
+
+[query public getSimpleFields(form: Form) : Sequence(SimpleField) = 
+let simpleFields : Sequence(SimpleField) = if self.oclIsTypeOf(ModifiedForm) then
+	Sequence{
+		form.oclAsType(ModifiedForm).modifies.eAllContents(SimpleField),
+		form.eAllContents(AddedSimpleField)
+	}
+	->flatten()->union(getAddedFeatureSimpleFields(self, self.eInverse(ModifiedForm)))
+	->select(field | form.eAllContents(RemovedSimpleField).removes->excludes(field))
+	else
+	self.eAllContents(SimpleField)->union(getAddedFeatureSimpleFields(self, self.eInverse(ModifiedForm)))
+	endif
+in 
+orderElements(simpleFields) /]
+
+[query public getSimpleFields(list: List) : Sequence(SimpleField) = 
+let simpleFields : Sequence(SimpleField) = if self.oclIsTypeOf(ModifiedList) then
+	Sequence{
+		list.oclAsType(ModifiedList).modifies.eAllContents(SimpleField),
+		list.eAllContents(AddedSimpleField)
+	}
+	->flatten()->union(getAddedFeatureSimpleFields(self, self.eInverse(ModifiedList)))
+	->select(field | list.eAllContents(RemovedSimpleField).removes->excludes(field))
+	else
+	self.eAllContents(SimpleField)->union(getAddedFeatureSimpleFields(self, self.eInverse(ModifiedList)))
+	endif
+in 
+orderElements(simpleFields) /]
+
+[comment][query public getAction(arg : Type) : OclAny = self /][/comment]
+
+
+[query public getSelectionFields(form: Form) : Sequence(SelectionField) = 
+let selectionFields : Sequence(SelectionField) = if self.oclIsTypeOf(ModifiedForm) then
+	Sequence{
+		form.oclAsType(ModifiedForm).modifies.eAllContents(SelectionField),
+		form.eAllContents(AddedSelectionField)
+	}
+	->flatten()->union(getAddedFeatureSelectionFields(self, self.eInverse(ModifiedForm)))
+	->select(field | form.eAllContents(RemovedSelectionField).removes->excludes(field))
+	else
+	self.eAllContents(SelectionField)->union(getAddedFeatureSelectionFields(self, self.eInverse(ModifiedForm)))
+	endif
+in 
+orderElements(selectionFields) /]
+
+[query public getSelectionFields(list: List) : Sequence(SelectionField) = 
+let selectionFields : Sequence(SelectionField) = if self.oclIsTypeOf(ModifiedList) then
+	Sequence{
+		list.oclAsType(ModifiedList).modifies.eAllContents(SelectionField),
+		list.eAllContents(AddedSelectionField)
+	}
+	->flatten()->union(getAddedFeatureSelectionFields(self, self.eInverse(ModifiedList)))
+	->select(field | list.eAllContents(RemovedSelectionField).removes->excludes(field))
+	else
+	self.eAllContents(SelectionField)->union(getAddedFeatureSelectionFields(self, self.eInverse(ModifiedList)))
+	endif
+in 
+orderElements(selectionFields) /]
+
+[query public getVizAttrs(dataBinding : DataBinding) : Sequence(VisualizationAttribute) =
+let vizAttrs : Sequence(VisualizationAttribute) = if self.oclIsTypeOf(ModifiedDataBinding) then 
+	Sequence{
+		self.oclAsType(ModifiedDataBinding).modifies.eAllContents(VisualizationAttribute),
+		self.eAllContents(AddedVisualizationAttribute)->select(va | not va.oclIsTypeOf(RemovedVisualizationAttribute))
+	}
+	->flatten()->union(getAddedFeatureVizAttrs(self, self.eInverse(ModifiedDataBinding)))
+	->select(va | self.eContents(RemovedVisualizationAttribute)->collect(rva | rva.removes)->excludes(va)) 
+	else 
+	self.eAllContents(VisualizationAttribute)->union(getAddedFeatureVizAttrs(self, self.eInverse(ModifiedDataBinding)))
+	endif
+in 
+orderElements(vizAttrs) /]
+
+[query public getDataBindings(viewContainer: ViewContainer) : Sequence(DataBinding) = 
+let dataBindings : Sequence(DataBinding) = if self.isInType('Delta') then
+	Sequence{
+		self.oclAsType(Delta).uses.eAllContents(DataBinding),
+		self.eAllContents(DataBinding)
+	}
+	->flatten()->union(getAddedFeatureDataBindings(self, self.eInverse(ModifiedViewContainer)))
+	->filterDataBinding(self)
+	else 
+	self.eAllContents(DataBinding)->union(getAddedFeatureDataBindings(self, self.eInverse(ModifiedViewContainer))) 
+	endif
+in 
+orderElements(dataBindings) /]
+
+[comment] new implementation of getDataBindings for List [/comment]
+[query public getDataBindings(list: List) : Sequence(DataBinding) = 
+let dataBindings : Sequence(DataBinding) = if self.oclIsTypeOf(ModifiedList) then
+	Sequence{
+		self.oclAsType(ModifiedList).modifies.eAllContents(DataBinding),
+		self.eAllContents(DataBinding)
+	}
+	->flatten()->union(getAddedFeatureDataBindings(self, self.eInverse(ModifiedList)))
+	->filterDataBinding(self)
+	else 
+	self.eAllContents(DataBinding)->union(getAddedFeatureDataBindings(self, self.eInverse(ModifiedList))) 
+	endif
+in 
+orderElements(dataBindings) /]
+
+[comment] new implementation of getDataBindings for Details [/comment]
+[query public getDataBindings(detail: Details) : Sequence(DataBinding) = 
+let dataBindings : Sequence(DataBinding) = if self.oclIsTypeOf(ModifiedDetail) then
+	Sequence{
+		self.oclAsType(ModifiedDetail).modifies.eAllContents(DataBinding),
+		self.eAllContents(DataBinding)
+	}
+	->flatten()->union(getAddedFeatureDataBindings(self, self.eInverse(ModifiedDetail)))
+	->filterDataBinding(self)
+	else 
+	self.eAllContents(DataBinding)->union(getAddedFeatureDataBindings(self, self.eInverse(ModifiedDetail))) 
+	endif
+in 
+orderElements(dataBindings) /]
+
+[query public getDataBindings(form: Form) : Sequence(DataBinding) = 
+let dataBindings : Sequence(DataBinding) = if self.oclIsTypeOf(ModifiedForm) then
+	Sequence{
+		self.oclAsType(ModifiedForm).modifies.eAllContents(DataBinding),
+		self.eAllContents(DataBinding)
+	}
+	->flatten()->union(getAddedFeatureDataBindings(self, self.eInverse(ModifiedForm)))
+	->filterDataBinding(self)
+	else 
+	self.eAllContents(DataBinding)->union(getAddedFeatureDataBindings(self, self.eInverse(ModifiedForm))) 
+	endif
+in 
+orderElements(dataBindings) /]
+
+[query public getViewElementEvents(viewCont: ViewContainer) : Sequence(ViewElementEvent) = 
+let viewElementEvents : Sequence(ViewElementEvent) = if self.isInType('Delta') then
+	Sequence{
+		self.oclAsType(Delta).uses.eContents(ViewElementEvent),
+		self.eContents(ViewElementEvent)->select(ve | ve.oclIsTypeOf(AddedViewElementEvent) or ve.oclIsTypeOf(ModifiedViewElementEvent))
+	}
+	->flatten()->union(getAddedFeatureVEE(self, self.eInverse(ModifiedViewContainer)))->filterVEE(self)
+	else 
+	self.eContents(ViewElementEvent)->union(getAddedFeatureVEE(self, self.eInverse(ModifiedViewContainer)))
+	endif
+in 
+orderElements(viewElementEvents)/]
+
+[query public getViewElementEvents(window: IFMLWindow) : Sequence(ViewElementEvent) = 
+let viewElementEvents : Sequence(ViewElementEvent) = if self.viewContainer.isInType('Delta') then
+	Sequence{
+		self.viewContainer.oclAsType(Delta).uses.eContents(ViewContainer).eContents(ViewElementEvent),
+		self.eContents(ViewElementEvent)->select(ve | ve.oclIsTypeOf(AddedViewElementEvent) or ve.oclIsTypeOf(ModifiedViewElementEvent))
+	}
+	->flatten()->union(getAddedFeatureVEE(self, self.viewContainer.eInverse(ModifiedViewContainer)))->filterVEE(self)
+	else
+	self.eContents(ViewElementEvent)->union(getAddedFeatureVEE(self, self.viewContainer.eInverse(ModifiedViewContainer)))
+	endif
+in 
+orderElements(viewElementEvents)/]
+
+[query public getViewElementEvents(list: List) : Sequence(ViewElementEvent) = 
+let viewElementEvents : Sequence(ViewElementEvent) = if self.oclIsTypeOf(ModifiedList) then
+	Sequence{
+		self.oclAsType(ModifiedList).modifies.eContents(ViewElementEvent),
+		self.eContents(ViewElementEvent)->select(ve | ve.oclIsTypeOf(AddedViewElementEvent) or ve.oclIsTypeOf(ModifiedViewElementEvent))
+	}
+	->flatten()->union(getAddedFeatureVEE(self, self.eInverse(ModifiedList)))->filterVEE(self)
+	else 
+	self.eContents(ViewElementEvent)->union(getAddedFeatureVEE(self, self.eInverse(ModifiedList)))
+	endif
+in 
+orderElements(viewElementEvents)/]
+
+[query public getViewElementEvents(detail: Details) : Sequence(ViewElementEvent) = 
+let viewElementEvents : Sequence(ViewElementEvent) = if self.oclIsTypeOf(ModifiedDetail) then
+	Sequence {
+	    self.oclAsType(ModifiedDetail).modifies.eContents(ViewElementEvent),
+		self.eContents(ViewElementEvent)->select(ve | ve.oclIsTypeOf(AddedViewElementEvent) or ve.oclIsTypeOf(ModifiedViewElementEvent))
+	}->flatten()->union(getAddedFeatureVEE(self, self.eInverse(ModifiedDetail)))->filterVEE(self)
+	else 
+	self.eContents(ViewElementEvent)->union(getAddedFeatureVEE(self, self.eInverse(ModifiedDetail)))
+	endif
+in 
+orderElements(viewElementEvents)/]
+
+[query public getViewElementEvents(form: Form) : Sequence(ViewElementEvent) = 
+let viewElementEvents : Sequence(ViewElementEvent) = if self.oclIsTypeOf(ModifiedForm) then
+	Sequence{
+		self.oclAsType(ModifiedForm).modifies.eContents(ViewElementEvent),
+		self.eContents(ViewElementEvent)->select(ve | ve.oclIsTypeOf(AddedViewElementEvent) or ve.oclIsTypeOf(ModifiedViewElementEvent))
+	}
+	->flatten()->union(getAddedFeatureVEE(self, self.eInverse(ModifiedForm)))->filterVEE(self)
+	else 
+	self.eContents(ViewElementEvent)->union(getAddedFeatureVEE(self, self.eInverse(ModifiedForm)))
+	endif
+in 
+orderElements(viewElementEvents)/]
+
+[comment] use ->first() due to should only have one NavigationFlow to navigate user to a certain page [/comment]
+[query public getNavFlow(event: ViewElementEvent) : NavigationFlow = 
+if self.oclIsTypeOf(ModifiedViewElementEvent) then 
+Sequence{
+	self.eContents(NavigationFlow)->select(ve | ve.oclIsTypeOf(AddedNavigationFlow) or ve.oclIsTypeOf(ModifiedNavigationFlow)),
+	self.oclAsType(ModifiedViewElementEvent).modifies.eContents(NavigationFlow)
+}
+->flatten()
+->filterNavFlow(self)
+->first()
+else 
+self.eContents(NavigationFlow)->first() 
+endif/]
+
+[query public getNavFlow(actionEvent: ActionEvent) : NavigationFlow = 
+if self.oclIsTypeOf(ModifiedActionEvent) then 
+Sequence{
+	self.eContents(NavigationFlow)->select(ve | ve.oclIsTypeOf(AddedNavigationFlow) or ve.oclIsTypeOf(ModifiedNavigationFlow)),
+	self.oclAsType(ModifiedActionEvent).modifies.eContents(NavigationFlow)
+}
+->flatten()
+->filterNavFlow(self)
+->first()
+else 
+self.eContents(NavigationFlow)->first()
+endif/]
+
+[query public getParamBinding(nav: NavigationFlow) : Sequence(ParameterBinding) = 
+if self.oclIsTypeOf(ModifiedNavigationFlow) then 
+Sequence{
+	self.oclAsType(ModifiedNavigationFlow).modifies.eAllContents(ParameterBinding),
+	self.eAllContents(ParameterBinding)
+}
+->flatten()
+else 
+self.eAllContents(ParameterBinding)
+endif/]
+
+[query public getBagAction(element : ViewElementEvent) : Bag(IFMLAction) = self.outInteractionFlows.targetInteractionFlowElement->filter(IFMLAction) /]
+[query public getNavigationPath(action : IFMLAction) : Bag(String) = self.getActionEvent().getNavFlow().targetInteractionFlowElement.annotations.text /]
+[query public getPortNavFlow(portDefinition: PortDefinition) : NavigationFlow = self.eContents(NavigationFlow)->first()/]
+
+[query public getAction(element: InteractionFlowModelElement) : Sequence(IFMLAction) = 
+if self.isInType('Delta') then
+Sequence{
+	self.oclAsType(Delta).uses.eContents(IFMLAction),
+	self.eContents(IFMLAction)->select(ve | ve.oclIsTypeOf(AddedAction) or ve.oclIsTypeOf(ModifiedAction))
+}
+->flatten()->union(getAddedFeatureAction(self))
+->filterAction(self)
+else 
+self.eContents(IFMLAction)->union(getAddedFeatureAction(self))
+endif/]
+
+[comment] use ->first() due to should only have one ActionEvent to navigate user to a certain page [/comment]
+[query public getActionEvent(action: IFMLAction) : ActionEvent = 
+if self.oclIsTypeOf(ModifiedAction) then 
+Sequence{
+	self.actionEvents,
+	self.oclAsType(ModifiedAction).modifies.actionEvents
+}
+->flatten()->union(getAddedFeatureActionEvent(self, self.eInverse(ModifiedAction)))
+->filterActionEvent(self)
+->first()
+else 
+	self.actionEvents->asSequence()->union(getAddedFeatureActionEvent(self, self.eInverse(ModifiedAction)))->first() 
+endif/]
+
+[query public getViewElements(element: InteractionFlowModelElement) : Sequence(ViewElement) = 
+let viewElements : Sequence(ViewElement) = if self.isInType('Delta') then
+	Sequence{
+		self.eContents(ViewElement),
+		self.oclAsType(Delta).uses.eContents(ViewElement)
+	}
+	->flatten()->union(getAddedFeatureViewElements(self, self.eInverse(ModifiedViewContainer)))->filterViewElement(self)
+	else 
+	self.eContents(ViewElement)->union(getAddedFeatureViewElements(self, self.eInverse(ModifiedViewContainer)))
+	endif
+in
+orderElements(viewElements)/]
+
+[query public getParameter(viewContainer: ViewContainer) : Sequence(IFMLParameter) =
+self.parameters->asSequence()->union(getAddedFeatureParameter(self, self.eInverse(ModifiedViewContainer)))/]
+
+[query public getParameter(list: List) : Sequence(IFMLParameter) = 
+if self.oclIsTypeOf(ModifiedList) then
+Sequence{
+	self.oclAsType(ModifiedList).modifies.parameters,
+	self.parameters
+}
+->flatten()->union(getAddedFeatureParameter(self, self.eInverse(ModifiedList)))
+else self.parameters->asSequence()->union(getAddedFeatureParameter(self, self.eInverse(ModifiedList))) endif/]
+
+[query public getParameter(detail: Details) : Sequence(IFMLParameter) = 
+if self.oclIsTypeOf(ModifiedDetail) then
+Sequence{
+	self.oclAsType(ModifiedDetail).modifies.parameters,
+	self.parameters
+}
+->flatten()->union(getAddedFeatureParameter(self, self.eInverse(ModifiedDetail)))
+else self.parameters->asSequence()->union(getAddedFeatureParameter(self, self.eInverse(ModifiedDetail))) endif/]
+
+[query public getParameter(form: Form) : Sequence(IFMLParameter) = 
+if self.oclIsTypeOf(ModifiedForm) then
+Sequence{
+	self.oclAsType(ModifiedForm).modifies.parameters,
+	self.parameters
+}
+->flatten()->union(getAddedFeatureParameter(self, self.eInverse(ModifiedForm)))
+else self.parameters->asSequence()->union(getAddedFeatureParameter(self, self.eInverse(ModifiedForm))) endif/]
+
+[query public getParameter(db: DataBinding) : Sequence(IFMLParameter) = 
+if self.oclIsTypeOf(ModifiedDataBinding) then
+Sequence{
+	self.oclAsType(ModifiedList).modifies.eAllContents(IFMLParameter),
+	self.eAllContents(IFMLParameter)
+}
+->flatten()->union(getAddedFeatureParameter(self, self.eInverse(ModifiedDataBinding)))
+else self.eAllContents(IFMLParameter)->asSequence()->union(getAddedFeatureParameter(self, self.eInverse(ModifiedDataBinding))) endif/]
+
+[query public getVizAttrsAndFields(dataBinding : DataBinding) : Sequence(ViewComponentPart) = 
+let VizAttrsAndFields : Sequence(ViewComponentPart) = if self.oclIsTypeOf(ModifiedDataBinding) then 
+	Sequence{
+		getVizAttrsAndFieldsCore(self.oclAsType(ModifiedDataBinding).modifies),
+		getVizAttrsAndFieldsDelta(self)
+	}
+	->flatten()->union(getAddedFeatureVizAttrsAndFields(self, self.eInverse(ModifiedDataBinding)))
+	->select(v | self.eContents(RemovedVisualizationAttribute)->collect(rv | rv.removes)->excludes(v)) 
+	->select(v | self.eContents(RemovedSimpleField)->collect(rv | rv.removes)->excludes(v)) 
+	->select(v | self.eContents(RemovedSelectionField)->collect(rv | rv.removes)->excludes(v))
+	else 
+	getVizAttrsAndFieldsCore(self)->union(getAddedFeatureVizAttrsAndFields(self, self.eInverse(ModifiedDataBinding)))
+	endif
+in
+orderElements(VizAttrsAndFields) /]
+
+[query public getFieldsOfType(element: ViewElement, typeName: String) : Sequence(ViewComponentPart) = self.eAllContents(ViewComponentPart)->select(x | x.isInType(typeName)) /]
+[query public isAnnotationTextIncludes(event : ViewElementEvent, expectedName: String) : Boolean = 
+if self.oclIsTypeOf(ModifiedViewElementEvent) then self.oclAsType(ModifiedViewElementEvent).modifies.eAllContents(Annotation).text.contains(expectedName)->any(true)
+else self.eAllContents(Annotation).text.contains(expectedName)->any(true) endif /]
+
+[query public filterParameterType(params: Sequence(IFMLParameter), type: String) : Sequence(IFMLParameter) = self->select(x|x.direction.toString() = type) /]
+[query public hasAnnotationWithText(element: InteractionFlowModelElement, input: String) : Boolean = self.eContents(Annotation)->exists(a| a.oclAsType(Annotation).text.contains(input)) /]
+[query public getAnnotationWithText(element: InteractionFlowModelElement, input: String) : Annotation = self.eContents(Annotation)->select(a| a.oclAsType(Annotation).text.contains(input))->first() /]
+[query public hasActivationExpProp(element: InteractionFlowModelElement) : Boolean = self.eClass().getEStructuralFeature('activationExpression')->notEmpty() /]
+[query public isActivationExpNotEmpty(exp: ActivationExpression) : Boolean = not self._body->oclIsUndefined() and not self.language->oclIsUndefined() /]
+[query public isActivationExpLang(exp: ActivationExpression, type: String) : Boolean = self.language.equalsIgnoreCase(type)/]
+[query public isConditionalRender(event: ViewElementEvent) : Boolean = self.hasActivationExpProp() and isActivationExpNotEmpty(self.activationExpression) and self.activationExpression.isActivationExpLang('javascript')/]
+[query public isConditionalRender(field: Field) : Boolean = self.hasActivationExpProp() and isActivationExpNotEmpty(self.activationExpression) and self.activationExpression.isActivationExpLang('javascript') /]
+[query public getFeatureName(element: InteractionFlowModelElement) : String = self.ancestors(ViewContainer)->select(x | isType(x, 'ViewContainer'))->first().name/]
+[query public isFieldType(element: ViewComponentPart, fieldType: String) : Boolean = self.eGet('type').toString().contains(fieldType) /]
+[query public getForms(form: Form) : Sequence(ViewElement)  = 
+if self.oclIsTypeOf(ModifiedForm) then
+Sequence {self.oclAsType(ModifiedForm).modifies, self.oclAsType(ViewElement)}
+else
+Sequence {self.oclAsType(ViewElement)} endif/]

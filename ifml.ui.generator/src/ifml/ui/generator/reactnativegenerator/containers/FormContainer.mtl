@@ -1,0 +1,46 @@
+[comment encoding = UTF-8 /]
+[module FormContainer('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateFormContainer(formElement : Form, selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())
+{	
+	singularName: String = self.name.tokenize()->at(2);
+	componentName: String = self.eClass().name + self.name.toPascalCase();
+	dataBindings : Sequence(DataBinding) = self.getDataBindings();
+	isCorrelatedWithAnotherComponent: Boolean = self.inInteractionFlows->notEmpty()
+}]
+      {
+[generateCheckPermissionStart()/]
+      [for (dataBinding : DataBinding | dataBindings) separator(' && ') after(' && !isLoading.'+formElement.name.toCamelCase()+' ?')][dataBinding.name.toCamelCase() /][/for] (
+        <[componentName /]
+        [if dataBindings->notEmpty()]
+          {...{ 
+          [for (dataBinding : DataBinding | dataBindings) separator(', ')]
+            [dataBinding.name.toCamelCase() /]
+            [if dataBinding.hasAnnotationWithText('Depend')]
+            , setSelected[dataBinding.getAnnotationWithText('Depend').text.tokenize()->at(2).toPascalCase()/]
+            [/if]
+          [/for]
+          [if isCorrelatedWithAnotherComponent]
+            , set[formElement.inInteractionFlows.sourceInteractionFlowElement.ancestors(List).name.toPascalCase()/]DataVersion
+          [/if] 
+          [for (event : ViewElementEvent | self.viewElementEvents)]
+          [for (navFlow : InteractionFlow | event.outInteractionFlows)]
+          [if (navFlow.targetInteractionFlowElement.oclIsKindOf(List))]
+            ,  set[navFlow.targetInteractionFlowElement.name.toPascalCase() /]Params
+          [/if]
+          [/for]
+          [/for]
+            }}
+        [else]
+          {...props}
+        [/if]
+        /> 
+      ) [if not dataBindings->isEmpty()]: (<></>)[/if]}
+[/template]
+
+[template public generateCheckPermissionStart(form : Form)]
+      [if (self.eInverse(Viewpoint)->notEmpty())]checkPermission("[self.eInverse(Viewpoint)->first().name/]") && [/if]
+[/template]

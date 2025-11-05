@@ -1,0 +1,20 @@
+ui-plugin-4 - 22/10.11:00 - ifml.ui.generator.ui Change java rutntime java se 1.8 -> java 11
+ui-plugin-5 - 22/10.11:11 - ifml.ui.generator.ui Add runtime component package
+ui-plugin-6 - 22/10.11:54 - ifml.ui.generator.ui generated plugin jar, move bin/ contents out
+ui-plugin-7 - 22/10.12:30 - ifml.ui.generator generated plugin jar, move bin/ contents out
+ui-plugin-8 - 22/10.13:43 - change branch ghozi/dev --> ilma-dev
+ui-plugin-9 - 22/10.15:24 - no change
+ui-plugin-10 - 22/10.17:27 - build with new editor 2.2.1 (?) (forgor bin hack)
+ui-plugin-11 - 22/10.17.27 - ui-plugin-10 with bin hack
+ui-plugin-12 - 29/10.13:27 - 3.5.11
+ui-plugin-14 - 24/12.14:18 - 3.5.12
+ui-plugin-15 - 14/01/2025.12:48 - 3.5.13
+ui-plugin-16 - 13/02/2025 - 3.5.14
+ui-plugin-17 - 27/02/2025 - 3.6.0
+ui-plugin-18 - 12/03/2025 - 3.7.0
+ui-plugin-19 - 15/03/2025 - 3.7.1
+ui-plugin-20 - 24/03/2025 - 3.8.0
+ui-plugin-21 - 15/04/2025 - 3.9.0
+ui-plugin-22 - 23/04/2025 - 3.10.0
+ui-plugin-23 - 26/05/2025 - 3.11.0
+ui-plugin-24 - 28/05/2025 - 3.11.1

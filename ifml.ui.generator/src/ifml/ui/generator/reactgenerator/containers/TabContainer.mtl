@@ -1,0 +1,25 @@
+[comment encoding = UTF-8 /]
+[module TabContainer('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::transformations::ViewContainer /]
+[import ifml::ui::generator::services::Watermark/]
+
+[template public generateTabContainer(tabContainer: ViewContainer, selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+[if isMobileFirst]
+[comment] TODO [/comment]
+[else]
+<[self.name.toPascalCase() /] />
+[/if]
+[/template]
+
+[template public generateTabChildContainer(tab : ViewContainer, tabContainer: ViewContainer, directoryName: String, selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim()) 
+{
+	componentName: String = self.name.toPascalCase();
+}]
+[file ('src/' + directoryName + '/containers/' + componentName + getFileExtension(framework), false)]
+[generateWatermark()/]
+[self.generateViewContainer(directoryName, selectedTemplate, isMobileFirst, framework)/]
+[/file]
+[/template]

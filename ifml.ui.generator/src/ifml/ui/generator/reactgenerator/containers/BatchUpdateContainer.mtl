@@ -1,0 +1,32 @@
+[comment encoding = UTF-8 /]
+[module BatchUpdateContainer('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::reactgenerator::containers::ListContainer /]
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateBatchUpdateContainer(listElement : List, page : ViewContainer,selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{
+	singularName: String = self.name.tokenize()->at(2);
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+}]
+	<Layouts.FormContainerLayout
+		isLoading={isLoading.[self.name.toCamelCase()/]}
+	>
+		<[singularName.toPascalCase()/][if (self.name.contains('List'))]Card[else]Table[/if]Form
+  			[for (db : DataBinding | dataBindings)]
+			[db.name.toCamelCase()/]={[db.name.toCamelCase()/]}
+			[/for]
+			edited={['['/]edited[']'/]}
+			itemId={itemId}
+        	handleChange={handleChange}
+			[if (listElement.hasCheckboxField())]
+			selectedItems={selectedItems}
+			setSelectedItems={setSelectedItems}
+			[/if]
+			isLoading={isLoading.[self.name.toCamelCase()/]}
+			[passDependentViewCompStateAsProps(events)/]
+		/>
+	</Layouts.FormContainerLayout>
+[/template]

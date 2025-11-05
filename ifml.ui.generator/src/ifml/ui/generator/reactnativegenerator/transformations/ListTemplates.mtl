@@ -1,0 +1,131 @@
+[comment encoding = UTF-8 /]
+[module ListTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::transformations::Event /]
+
+[template public generateListServiceImport(list: List, page: ViewContainer, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())
+{
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = page.getViewElementEvents()
+}]
+[for (db : DataBinding | dataBindings)]
+import get[db.name.toPascalCase() /] from '../services/get[db.name.toPascalCase() /]';
+[/for]
+[if (events->notEmpty())]
+[for (event : ViewElementEvent | events) after ('\n')]
+[event.generateEventImport(framework)/]
+[/for]
+[/if]
+[/template]
+
+[template public generateListVariationImport(element: ViewElement, framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())
+{
+	singularName: String = self.name.tokenize()->at(2);
+}]
+[if (self.oclAsType(List).checkBatchUpdateForm())]
+import [singularName.toPascalCase() /][if (self.name.contains('List'))]Card[else]Table[/if]Form from "../components/[singularName.toPascalCase() /][if (self.name.contains('List'))]Card[else]Table[/if]Form";
+[elseif (self.name.startsWith('List'))]
+import [singularName.toPascalCase() /]Card from "../components/[singularName.toPascalCase() /]Card";
+[elseif (self.name.startsWith('Chart'))]
+import [singularName.toPascalCase() /]Chart from "../components/[singularName.toPascalCase() /]Chart";
+[else]
+import [singularName.toPascalCase() /]Table from "../components/[singularName.toPascalCase() /]Table";
+[/if]
+[/template]
+
+[template public generateListUseEffectHooks(list: List, dataBindings: Sequence(DataBinding), params: Sequence(IFMLParameter), framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())
+{
+	isCorrelatedWithAnotherComponent: Boolean = self.inInteractionFlows->notEmpty();
+	isCorrelatedWithForm: Boolean = self.inInteractionFlows.sourceInteractionFlowElement.eContainer()->exists(x | x.oclIsKindOf(Form))
+}]
+[if (not dataBindings->oclIsUndefined())]
+	[let dependency: String = '[isMounted' + if isCorrelatedWithForm then ', ' + self.name.toCamelCase() + 'Params' 
+		else if isCorrelatedWithAnotherComponent then ', ' + self.name.toCamelCase() + 'DataVersion'
+		else '' endif endif + ']' ]
+	useEffect(() => {
+		[if (isCorrelatedWithAnotherComponent)]if (![self.name.toCamelCase()/]Params) return[/if]
+		const fetchData = async () => {
+			try {
+				setIsLoading(prev => ({...prev, [self.name.toCamelCase()/]: true}))
+				[for (db : DataBinding | dataBindings)]
+				const { data: [db.name.toCamelCase() /] } = await get[db.name.toPascalCase() /]([self.generateFetchParameter(list, params, isCorrelatedWithForm)/])
+				[/for]
+				[for (db : DataBinding | dataBindings)]
+				set[db.name.toPascalCase() /]([db.name.toCamelCase() /].data)
+				[/for]
+			} finally {
+				setIsLoading(prev => ({...prev, [self.name.toCamelCase()/]: false}))
+			}
+		}
+
+    if (isMounted) {
+	    setIsLoading(prev => ({...prev, [self.name.toCamelCase()/]: true}))
+      [if (self.eInverse(Viewpoint)->notEmpty())]
+      if (checkPermission("[self.eInverse(Viewpoint)->first().name/]")) { 
+        fetchData()
+      }
+      [else]
+      fetchData()
+      [/if]
+    }
+  }, [dependency /])
+ 	[/let]
+[/if]
+
+[if (self.checkBatchUpdateForm())]
+	useEffect(() => {
+	  if ([dataBindings->first().name.toCamelCase()/]) {
+	    setEdited([dataBindings->first().name.toCamelCase()/])
+	  }
+	}, ['['/][dataBindings->first().name.toCamelCase()/][']'/])
+	
+	const handleChange = (updatedItems) => {
+		setEdited(
+			(prevData) =>
+			prevData.map((p, idx) => ({
+				...p,
+				...updatedItems['['/]idx[']'/],
+			}))
+		);
+	};
+[/if]
+[/template]
+
+[template public generateListState(list : List, dataBindings: Sequence(DataBinding), framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())
+{
+	isCorrelatedWithForm: Boolean = self.inInteractionFlows.sourceInteractionFlowElement.eContainer()->exists(x | x.oclIsKindOf(Form));
+}]
+	[for (db : DataBinding | dataBindings)]
+	const ['[' + db.name.toCamelCase() + ', set' + db.name.toPascalCase() +  ']' /] = useState()
+	[if (list.checkBatchUpdateForm() and db.getParameter()->exists(p | p.isType('IFMLParameter')))]const itemId = "[db.getParameter()->select(x|x.direction.toString()='out' or x.direction.toString()='inout' and not x.annotations->exists(a | a.text.contains('GroupBy')))->first().name.toCamelCase()/]"[/if]
+	[/for]
+	[if (self.checkBatchUpdateForm() and self.hasCheckboxField())]const ['['/]selectedItems, setSelectedItems[']'/] = useState(['['/][']'/])[/if]
+	[if (self.checkBatchUpdateForm())]const ['['/]edited, setEdited[']'/] = useState(['[]'/])[/if]
+
+	[if (self.inInteractionFlows->isEmpty())]
+	[else]
+	[if (isCorrelatedWithForm)]
+	const ['[' + self.name.toCamelCase() + 'Params, set' + self.name.toPascalCase() + 'Params]'/] = useState()
+	[else]
+	const ['[' + self.name.toCamelCase() + 'DataVersion, set' + self.name.toPascalCase() + 'DataVersion]'/] = useState(0)
+	[/if]
+	[/if]
+[/template]
+
+[template public generateListParams(list : List, params: Sequence(IFMLParameter), framework: String) 
+? (framework.equalsIgnoreCase('React Native')) post (trim())]
+[if (self.name.startsWith('Report'))]
+	const { [for (p : IFMLParameter | params->filterParameterType('inout')) separator (', ')]
+[p.name.toCamelCase()/][/for] } = useParams()
+	[/if]
+[/template]
+
+[template public generateFetchParameter(db : DataBinding, list : List, params : Sequence(IFMLParameter), isCorrelatedWithForm: Boolean)]
+[if (list.hasParameter())][if (isCorrelatedWithForm)][list.name.toCamelCase()/]Params[else]{ [for (p : IFMLParameter | params) separator (', ')][ p.name.toCamelCase() /][/for] }[/if][/if]
+[/template]

@@ -1,0 +1,72 @@
+[comment encoding = UTF-8 /]
+[module FormComponentView('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::transformations::VisualizationAttribute /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::transformations::Field /]
+[import ifml::ui::generator::reactgenerator::transformations::FormTemplates /]
+
+[template public generateFormComponentView(formElement : Form,selectedTemplate : String, isMobileFirst: Boolean, framework: String){
+	defaultValue: DataBinding = self.eContents(DataBinding)->first();
+	dataBindings : Sequence(DataBinding) = self.getDataBindings();
+}]
+<div>
+	[if isMobileFirst]
+  <Layouts.FormComponentLayoutMobileFirst
+	[else]
+  <Layouts.FormComponentLayout
+	[/if]
+	  title="[self.name /]" 
+	  onSubmit={handleSubmit([self.viewElementEvents->any(x|x.eClass().name.contains('Submit')).name.toCamelCase() /])}
+
+	  [comment]Generate Visualization Attribute[/comment]
+    vas={['['/]
+	  [for (db : DataBinding | dataBindings)]
+		[for (va : VisualizationAttribute | db.getVizAttrs()) separator(',\n')]
+      [va.generateVizAttr(defaultValue.name.toCamelCase(), framework)/]
+		[/for]
+	  [/for]
+	  [']'/]}
+
+	  [comment]Generate Simple Fields[/comment]
+	  formFields={['['/]
+      [for (formField: SimpleField | formElement.getSimpleFields()) separator(',')]
+[formField.generateSimpleField(formElement, selectedTemplate, isMobileFirst, framework)/]
+	  [/for]
+	  [if (formElement.getSimpleFields()->notEmpty())][','/][/if]
+
+	  [comment]Generate Selection Fields[/comment]
+      [for (formField: SelectionField | formElement.getSelectionFields()) separator(',')]
+[formField.generateSelectionField(formElement, selectedTemplate, isMobileFirst, framework)/]
+	  [/for]
+	  [']'/]}
+
+	  itemsEvents={['['/]
+      [for (event : ViewElementEvent | self.viewElementEvents)]
+	    [event.generateFormButton(framework)/]
+	  [/for]
+    [']'/]}
+  />
+ 	[comment]Generate Error Modal[/comment]
+    [self.generateErrorModal(formElement)/]
+</div>
+[/template]
+
+[template public generateErrorModal(formElement : Form)]
+[if formElement.eAllContents(Annotation)->exists(a | a.text.contains('ErrorModal'))]
+	<Modal
+	  isShow={showErrorModal}
+	  onClose={() => setShowErrorModal(false)}
+	  isError = {true}
+	  text={"Error occurred while submitting the form. Please try again."}
+	>
+    <button 
+      className="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600 transition"
+      onClick={() => setShowErrorModal(false)}
+    >
+      Tutup
+     </button>
+	</Modal>
+[/if]
+[/template]

@@ -1,0 +1,23 @@
+[comment encoding = Cp1252 /]
+[module EventVariations('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop') 
+extends ifml::ui::generator::reactgenerator::transformations::EventTemplates /]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateBasicOnClickButton(event : ViewElementEvent, itemName: String, framework: String) 
+overrides generateBasicOnClickButton
+? (framework.equalsIgnoreCase('React') and event.name.contains('Hapus')) {
+  target : InteractionFlowElement = event.getNavFlow().targetInteractionFlowElement;
+}]
+<Button
+  id="[event.id /]"
+  variant=[if (event.isAnnotationTextIncludes('Danger'))]"danger"[else]"tertiary"[/if]
+  [if target.oclIsTypeOf(IFMLWindow) and target.oclAsType(IFMLWindow).isModal]
+  onClick={() => setShowModal[target.name.toPascalCase() /](true)}
+  [else]
+  onClick={() => [event.name.toCamelCase() /]([itemName /])}
+  [/if]
+>
+  [event.name.tokenize()->at(1) /]
+</Button>
+[/template]

@@ -1,0 +1,32 @@
+[comment encoding = UTF-8 /]
+[module Form('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::reactgenerator::transformations::FormTemplates /]
+[import ifml::ui::generator::reactgenerator::containers::FormContainer /]
+[import ifml::ui::generator::reactgenerator::components::form::FormComponent /]
+
+[import ifml::ui::generator::reactnativegenerator::transformations::FormTemplates /]
+[import ifml::ui::generator::reactnativegenerator::containers::FormContainer /]
+[import ifml::ui::generator::reactnativegenerator::components::form::FormComponent /]
+
+[template public generateForm(form : Form, page : ViewContainer, directoryName: String, selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+post (trim())]
+[self.generateFormContainer(selectedTemplate, isMobileFirst, framework) /]
+[self.generateFormComponent(directoryName, selectedTemplate, isMobileFirst, framework) /]
+[/template]
+
+[template public generateFormImport(form : Form, selectedTemplate:String, framework: String) 
+post (trim())]
+[self.generateFormImportComponent(framework) /]
+[self.generateFormServiceImport(framework) /]
+[/template]
+
+[template public generateFormHooks(form : Form, selectedTemplate:String, framework: String) 
+post (trim())
+{
+	dataBindings : Sequence(DataBinding) = self.getDataBindings();
+}]
+[self.generateFormState(dataBindings, framework) /]
+[self.generateFormUseEffectHooks(dataBindings, framework) /]
+[self.generateUseEffectDependencyElementHooks(dataBindings, framework)/]
+[/template]

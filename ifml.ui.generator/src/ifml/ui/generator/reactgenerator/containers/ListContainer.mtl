@@ -1,0 +1,107 @@
+[comment encoding = UTF-8 /]
+[module ListContainer('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+
+[template public generateListContainer(listElement : List, page : ViewContainer,selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{
+	singularName: String = self.name.tokenize()->at(2);
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+	hasParameterGroupBy : Boolean = self.hasParameterGroupBy();
+	parameterGroupByName : String = self.getParameterGroupByName();
+	hasFilterFields : Boolean = self.getSelectionFields()->select(sf | sf.name.contains('Filter'))->notEmpty()
+}]
+[if (not self.checkBatchUpdateForm())]
+[generateCheckPermissionStart()/]
+[/if]
+[if (hasParameterGroupBy)]
+<Layouts.ListContainerGroupedLayout 
+	items={['['/][for (db : DataBinding | dataBindings->select(db | db.hasParameterGroupBy() and not db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')][db.name.toCamelCase()/][/for][']'/]}
+	[if (hasFilterFields)]
+	filters={['['/]
+	[for (db : DataBinding | dataBindings->select(db | db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')]
+		{filterName: "[db.name.toCamelCase()/]", filterData: [db.name.toCamelCase()/]}
+	[/for][']'/]}
+	[/if]
+>
+[if (hasFilterFields)]
+{(collection, filters, idx) =>
+[else]
+{(collection, idx) =>
+[/if]
+[/if]
+<Layouts.ListContainerTableLayout
+	[if (hasParameterGroupBy)]
+	key={idx}
+	title={collection.[parameterGroupByName/]}
+	singularName={collection.[parameterGroupByName/]}
+	items={['['/]collection.items[']'/]}
+	[if (self.checkBatchUpdateForm() and self.hasCheckboxField())]
+	itemId={itemId}
+    hasCheckbox={true}
+    selectedItems={selectedItems}
+    setSelectedItems={setSelectedItems}
+	[/if]
+	[else]
+	title={"[self.name/]"}
+	singularName={"[singularName.toPascalCase()/]"}
+	items={['['/][for (db : DataBinding | dataBindings->select(db | not db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))) separator (', ')][db.name.toCamelCase()/][/for][']'/]}
+	[/if]
+	isLoading={isLoading[if (not self.checkBatchUpdateForm())].[self.name.toCamelCase()/][/if]}
+>
+	<[singularName.toPascalCase() /][if (self.name.contains('List'))]Card[else]Table[/if]
+		[if (self.checkBatchUpdateForm())]
+		itemId={itemId}
+		handleChange={handleChange}
+		[/if]
+		[if (self.checkBatchUpdateForm() and self.hasCheckboxField())]
+		selectedItems={selectedItems}
+		setSelectedItems={setSelectedItems}
+		[/if]
+  		[for (db : DataBinding | dataBindings)]
+		[if (db.hasParameterGroupBy())]
+		[db.name.toCamelCase()/]={collection.items}
+		[else]
+		[if (hasParameterGroupBy and db.eContents(SelectionField)->exists(sf | sf.name.contains('Filter')))]
+		[db.name.toCamelCase()/]={filters.[db.name.toCamelCase()/].items}
+		[else]
+		[db.name.toCamelCase()/]={[db.name.toCamelCase()/]}
+		[/if]
+		[/if]
+		[/for]
+		[passDependentViewCompStateAsProps(events)/]
+	/>
+</Layouts.ListContainerTableLayout>
+[if (hasParameterGroupBy)]
+}
+</Layouts.ListContainerGroupedLayout>
+[/if]
+[if (not self.checkBatchUpdateForm())]
+[generateCheckPermissionEnd()/]
+[/if]
+[/template]
+
+[template public passDependentViewCompStateAsProps(events: Sequence(ViewElementEvent)) post(trim())]
+[for (event : ViewElementEvent | events) after ('\n')]
+	[if (event.outInteractionFlows->asSequence()->first().targetInteractionFlowElement.oclIsKindOf(ViewComponent))]
+setSelected[event.outInteractionFlows.targetInteractionFlowElement.name.toPascalCase()/]Id={setSelected[event.outInteractionFlows.targetInteractionFlowElement.name.toPascalCase()/]Id}
+	[/if]
+[/for]
+[/template]
+
+[template public generateCheckPermissionStart(list: List)
+{
+	isCorrelatedWithForm: Boolean = self.inInteractionFlows.sourceInteractionFlowElement.eContainer()->exists(x | x.oclIsKindOf(Form));
+}]
+[if (self.eInverse(Viewpoint)->notEmpty() or isCorrelatedWithForm)]{ [if (isCorrelatedWithForm)][self.name.toCamelCase()/]Params && [/if][if (self.eInverse(Viewpoint)->notEmpty())]checkPermission("[self.eInverse(Viewpoint)->first().name/]") && [/if]( [/if]
+[/template]
+
+[template public generateCheckPermissionEnd(list: List)
+{
+	isCorrelatedWithForm: Boolean = self.inInteractionFlows.sourceInteractionFlowElement.eContainer()->exists(x | x.oclIsKindOf(Form));
+}]
+[if (self.eInverse(Viewpoint)->notEmpty() or isCorrelatedWithForm)])} [/if]
+[/template]

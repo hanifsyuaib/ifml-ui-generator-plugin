@@ -1,0 +1,70 @@
+[comment encoding = UTF-8 /]
+[module DetailTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::services::tokenizeAction/]
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateDetailImportComponent(detail: Details, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{
+	componentName : String = self.name.toPascalCase();
+}]
+import [componentName/] from '../components/[componentName /]'
+[/template]
+
+[template public generateDetailServiceImport(detail: Details, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+}]
+[for (db : DataBinding | dataBindings)]
+import get[db.name.toPascalCase() /] from '../services/get[db.name.toPascalCase() /]'
+[/for]
+[/template]
+
+[template public generateDetailState(detail: Details, dataBindings: Sequence(DataBinding), framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())]
+	[for (db : DataBinding | dataBindings)]
+	const ['[' + db.name.toCamelCase() + ', set' + db.name.toPascalCase() +  ']' /] = useState()
+	[/for]
+[comment] 
+	inInteractionFlows will detect whether a container have multiple ViewComponent or not.
+	Also will detect whether a ViewComponent correlates with another ViewComponent or not
+[/comment]
+[if (not self.inInteractionFlows->isEmpty())]
+	const ['[selected' + self.name.toPascalCase() + 'Id, setSelected' + self.name.toPascalCase() +  'Id]' /] = useState(null)
+[/if]
+[/template]
+
+[template public generateDetailUseEffectHooks(detail: Details, dataBindings: Sequence(DataBinding), parameters: Sequence(IFMLParameter), framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{
+	isCorrelatedWithAnotherComponent: Boolean = self.inInteractionFlows->notEmpty();
+}]
+[if (dataBindings->notEmpty())]
+[let dependency: String = if isCorrelatedWithAnotherComponent then '[selected' + self.name.toPascalCase() + 'Id]' else '[]' endif ]
+  useEffect(() => {
+		const fetchData = async () => {
+			try {
+				setIsLoading(prev => ({...prev, [self.name.toCamelCase()/]: true}))
+				[for (db : DataBinding | dataBindings)]
+				const { data: [db.name.toCamelCase() /] } = await get[db.name.toPascalCase() /]({ [if (isCorrelatedWithAnotherComponent)]id: selected[detail.name.toPascalCase()/]Id [else][for (p : IFMLParameter | parameters) separator (', ')][ p.name.toCamelCase() /][/for][/if] })
+				[/for]
+				[for (db : DataBinding | dataBindings)]
+				set[db.name.toPascalCase() /]([db.name.toCamelCase() /].data)
+				[/for]
+			} finally {
+				setIsLoading(prev => ({...prev, [self.name.toCamelCase()/]: false}))
+			}
+		}
+		[if (self.eInverse(Viewpoint)->notEmpty())]
+		if (checkPermission("[self.eInverse(Viewpoint)->first().name/]")) { 
+			[if isCorrelatedWithAnotherComponent]selected[self.name.toPascalCase()/]Id && [/if]fetchData()
+		}
+		[else]
+		[if isCorrelatedWithAnotherComponent]selected[self.name.toPascalCase()/]Id && [/if]fetchData()
+		[/if]
+	}, [dependency/])
+[/let]
+[/if]
+[/template]

@@ -1,0 +1,58 @@
+[comment encoding = UTF-8 /]
+[module generate_ui('http://www.eclipse.org/uml2/5.0.0/UML', 'http://org/eclipse/emf/ecp/view/categorization/model', 'http://www.omg.org/spec/20130218/core', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+[import ifml::ui::generator::services::tokenizeAction/]
+[import ifml::ui::generator::services::SelectionName/]
+
+[import ifml::ui::generator::main::BasicGenerator /]
+[import ifml::ui::generator::main::DeltaGenerator /]
+[import ifml::ui::generator::nav::MenuRoutesGenerator /]
+[import ifml::ui::generator::nav::BottomNavigationMenuGenerator /]
+
+[import ifml::ui::generator::main::featureList /]
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateElement(viewContainer : ViewContainer, templateSelection: String, frameworkSelection: String) {
+	directoryName: String = self.name.toCamelCase();
+	endpoint: String = self.name.toLower().replaceAll(' ', '-')
+}]
+[comment @main/]
+
+[if ( self.isXOR )]
+[comment][self.generateElementList()/][/comment]
+[if (self.isType('Delta'))]
+[self.oclAsType(Delta).generateDelta(templateSelection, frameworkSelection) /]
+[elseif (self.eContents(Delta)->isEmpty())]
+[self.generateBasic(templateSelection, frameworkSelection) /]
+[/if]
+
+[/if]
+[/template]
+
+[template public generateElementModule(moduleDefinition : ModuleDefinition, templateSelection: String, frameworkSelection: String) {
+	directoryName: String = self.name.toCamelCase();
+	endpoint: String = self.name.toLower().replaceAll(' ', '-')
+}]
+[comment @main/]
+
+[file ('src/Module.txt', true)]
+[self.name/]
+[for (page : ViewContainer | self.eContents(ViewContainer))]
+	tes1 [page.name/]
+[/for]
+[if (self.isType('DeltaModuleDefinition'))]
+[self.oclAsType(DeltaModuleDefinition).generateDeltaModule(templateSelection, frameworkSelection) /]
+[elseif (self.eContents(Delta)->isEmpty())]
+[self.generateBasicModule(templateSelection, frameworkSelection) /]
+[/if]
+
+[/file]
+
+[/template]
+
+[template public generateMenuAndRoutes(model : InteractionFlowModel, templateSelection: String, frameworkSelection: String)]
+[comment @main/]
+[self.generateMenuRoutes(frameworkSelection) /]
+[self.generateBottomNavigationMenu(frameworkSelection) /]
+[/template]
+
+

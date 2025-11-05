@@ -1,0 +1,31 @@
+[comment encoding = UTF-8 /]
+[module Detail('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+[import ifml::ui::generator::services::tokenizeAction/]
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::reactgenerator::transformations::DetailTemplates /]
+[import ifml::ui::generator::reactgenerator::containers::DetailContainer /]
+[import ifml::ui::generator::reactgenerator::components::detail::DetailComponent /]
+
+[import ifml::ui::generator::reactnativegenerator::transformations::DetailTemplates /]
+[import ifml::ui::generator::reactnativegenerator::containers::DetailContainer /]
+[import ifml::ui::generator::reactnativegenerator::components::detail::DetailComponent /]
+
+[template public generateDetail(detail : Details, page : ViewContainer, directoryName: String, selectedTemplate:String, isMobileFirst: Boolean, framework: String) 
+post (trim())]
+[self.generateDetailContainer(page, selectedTemplate, isMobileFirst, framework) /]
+[self.generateDetailComponent(page, directoryName, selectedTemplate, isMobileFirst, framework) /]
+[/template]
+
+[template public generateDetailImport(detail : Details, selectedTemplate:String, framework: String) 
+post (trim())]
+[self.generateDetailImportComponent(framework) /]
+[self.generateDetailServiceImport(framework) /]
+[/template]
+
+[template public generateDetailHooks(detail : Details, selectedTemplate:String, framework: String) 
+post (trim()) {
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+}]
+[self.generateDetailState(dataBindings, framework)/]
+[self.generateDetailUseEffectHooks(dataBindings, self.getParameter()->select(x|x.direction.toString()='in' or x.direction.toString()='inout'), framework) /]
+[/template]

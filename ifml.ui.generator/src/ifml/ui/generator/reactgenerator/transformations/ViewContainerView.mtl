@@ -1,0 +1,127 @@
+[comment encoding = UTF-8 /]
+[module ViewContainerView('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::transformations::List/]
+[import ifml::ui::generator::transformations::Detail /]
+[import ifml::ui::generator::transformations::Form /]
+[import ifml::ui::generator::transformations::Tab /]
+[import ifml::ui::generator::transformations::BatchUpdate/]
+[import ifml::ui::generator::transformations::Event /]
+
+[template public generateViewContainerView(viewContainer: ViewContainer, directoryName: String, selectedTemplate: String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React'))
+{
+	viewElements: Sequence(ViewElement) = self.getViewElements();
+}] 
+
+  return (
+	[if isMobileFirst]	
+	<Layouts.ViewContainerLayoutMobileFirst
+	pageName="[self.name /]"
+	[if (self.isDefault)]isHome[/if]
+	[let events: Sequence(ViewElementEvent) = self.getViewElementEvents()]
+	[if (events->exists(ev|ev.name.contains('Kembali')))]
+		[let navFlow : NavigationFlow = events->select(ev|ev.name.contains('Kembali')).getNavFlow()->first()]
+		[let path : String = navFlow.targetInteractionFlowElement.annotations.text->asSequence()->first()]
+	backRoute={`/mobile[if (path.contains(':'))][path.tokenize(':')->first()/]${[path.tokenize(':')->last()/]}[else][path/][/if]`}
+		[/let]
+		[/let]
+	[/if]
+	[/let]
+	[else]
+	<Layouts.ViewContainerLayout
+	[/if]
+		buttons={
+			<>
+			[self.generateButtonPage(selectedTemplate, isMobileFirst, framework)/]
+			</>
+		}
+	>
+	[for (selfContent : ViewElement | viewElements) after ('\n')]
+		[if (selfContent.isInType('ViewContainer') and selfContent.hasAnnotationWithText('Tab'))]
+[selfContent.oclAsType(ViewContainer).generateTab(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+		[elseif (selfContent.isInType('List'))]
+        	[if (selfContent.oclAsType(List).checkBatchUpdateForm())]
+[selfContent.oclAsType(List).generateBatchUpdate(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+			[else]
+[selfContent.oclAsType(List).generateList(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+			[/if]
+		[elseif (selfContent.isInType('Detail'))]
+[selfContent.oclAsType(Details).generateDetail(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+		[elseif (selfContent.isInType('Form'))]
+[selfContent.oclAsType(Form).generateForm(viewContainer, directoryName, selectedTemplate, isMobileFirst, framework)/]
+		[/if]
+	[/for]
+	[if isMobileFirst]	
+	[if (self.eContainer().eContainer().siblings(IFMLMenu)->exists(m | m.eAllContents(NavigationFlow)->exists(n | n.targetInteractionFlowElement = self)))]
+	<BottomNavigationMenu />[/if]
+	</Layouts.ViewContainerLayoutMobileFirst>
+	[else]
+	</Layouts.ViewContainerLayout>
+	[/if]
+  )
+}
+export default [self.name.toPascalCase() /]
+[/template]
+
+[template public generateBlankPage(viewContainer: ViewContainer, framework: String)
+? (framework.equalsIgnoreCase('React')) post (trim())] 
+import React from 'react'
+import BlankPage from '@/commons/containers/BlankPage'
+	
+const [self.name.toPascalCase() /] = () => <BlankPage />
+
+export default [self.name.toPascalCase() /]
+[/template]
+
+[template public generateHomePageView(viewContainer: ViewContainer, framework: String)
+? (framework.equalsIgnoreCase('React')) post (trim())] 
+import React from 'react'
+import LandingPage from '@/commons/containers/LandingPage'
+	
+const [self.name.toPascalCase() /] = () => <LandingPage/>
+
+export default [self.name.toPascalCase() /]
+[/template]
+
+[comment]	Generate events that belong to a page	[/comment]
+[template protected generateButtonPage(viewContainer: ViewContainer, selectedTemplate: String, isMobileFirst: Boolean, framework: String) post (trim())
+{
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+}]
+[if (events->notEmpty())]
+  [if (not isMobileFirst and events->exists(ev|ev.name.contains('Kembali')))]
+  <Layouts.ViewContainerBackButtonLayout>
+  	[events->select(ev|ev.name.contains('Kembali'))->first().generateVCButtonWithOnClick(isMobileFirst, framework)/]
+  </Layouts.ViewContainerBackButtonLayout>
+  [/if]
+  [if (events->select(ev|not ev.name.contains('Kembali'))->notEmpty())]
+  	
+	[if isMobileFirst]
+		[if (viewElements->exists(x|x.isInType('Detail')))] 
+  <Layouts.ViewContainerBottomButtonLayoutMobileFirst>
+		[else]
+  <Layouts.ViewContainerButtonLayoutMobileFirst>
+		[/if ]
+	[for (event : ViewElementEvent | events->select(ev|not ev.name.contains('Kembali'))) after ('\n')]
+  	[event.generateVCButtonWithOnClick(isMobileFirst, framework)/]
+  	[/for]
+		[if (viewElements->exists(x|x.isInType('Detail')))]
+  </Layouts.ViewContainerBottomButtonLayoutMobileFirst>
+		[else]
+  </Layouts.ViewContainerButtonLayoutMobileFirst>
+		[/if]
+	[else]
+  <Layouts.ViewContainerButtonLayout>
+  	[for (event : ViewElementEvent | events->select(ev|not ev.name.contains('Kembali'))) after ('\n')]
+  	[event.generateVCButtonWithOnClick(isMobileFirst, framework)/]
+  	[/for]
+  </Layouts.ViewContainerButtonLayout>
+	[/if]
+  [/if]
+[else]
+  <></>
+[/if]
+[/template]

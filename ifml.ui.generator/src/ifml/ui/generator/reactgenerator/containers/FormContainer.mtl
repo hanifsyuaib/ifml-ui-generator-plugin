@@ -1,0 +1,78 @@
+[comment encoding = UTF-8 /]
+[module FormContainer('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext','http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+
+[template public generateFormContainer(formElement : Form, selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{	
+	singularName: String = self.name.tokenize()->at(2);
+	componentName: String = self.eClass().name + self.name.toPascalCase();
+	dataBindings : Sequence(DataBinding) = self.getDataBindings();
+	isCorrelatedWithAnotherComponent: Boolean = self.inInteractionFlows->notEmpty()
+}]
+[generateCheckPermissionStart()/]
+	[if isMobileFirst]
+	<Layouts.FormContainerLayoutMobileFirst
+	[else]
+	<Layouts.FormContainerLayout
+	[/if]
+		singularName={"[singularName.toPascalCase()/]"}
+		[if self.hasParameter() or not dataBindings->isEmpty()]isLoading={isLoading.[self.name.toCamelCase()/]}[/if]
+	>
+		[if dataBindings->size() > 1 or (dataBindings->size() = 1 and not dataBindings->first().hasAnnotationWithText('Depend'))]
+		{[for (dataBinding : DataBinding | dataBindings->select(db | db.eContents(Annotation)->isEmpty() or db.eContents(Annotation)->select(a| not a.oclAsType(Annotation).text.contains('Depend'))->notEmpty() )) separator(' && ') after(' ?')][dataBinding.name.toCamelCase() /][/for] 
+		(<>
+		 <[componentName /]
+		 [if dataBindings->notEmpty()]
+			{...{ 
+			[for (dataBinding : DataBinding | dataBindings) separator(', ')]
+				[dataBinding.name.toCamelCase() /]
+				[if dataBinding.hasAnnotationWithText('Depend')]
+				, setSelected[dataBinding.getAnnotationWithText('Depend').text.tokenize()->at(2).toPascalCase()/]
+				[/if]
+			[/for]
+			[if isCorrelatedWithAnotherComponent]
+				, set[formElement.inInteractionFlows.sourceInteractionFlowElement.ancestors(List).name.toPascalCase()/]DataVersion
+			[/if] 
+			[for (event : ViewElementEvent | self.viewElementEvents)]
+			[for (navFlow : InteractionFlow | event.outInteractionFlows)]
+			[if (navFlow.targetInteractionFlowElement.oclIsKindOf(List))]
+				,  set[navFlow.targetInteractionFlowElement.name.toPascalCase() /]Params
+			[/if]
+			[/for]
+			[/for]
+				}}
+		 [else]
+			{...props}
+		 [/if]
+		 /> 
+		</>) [if self.hasParameter() or dataBindings->notEmpty()] : (<></>)[/if]}
+		[else]
+		<[componentName /]
+		 [if dataBindings->notEmpty()]
+			{...{ 
+				[dataBindings->first().name.toCamelCase() /]
+				[if dataBindings->first().hasAnnotationWithText('Depend')]
+				, setSelected[dataBindings->first().getAnnotationWithText('Depend').text.tokenize()->at(2).toPascalCase()/]
+				[/if]}}
+		 [else]
+			{...props}
+		 [/if]
+		/>
+		[/if]
+	[if isMobileFirst]
+	</Layouts.FormContainerLayoutMobileFirst>
+	[else]
+	</Layouts.FormContainerLayout>
+	[/if]
+[generateCheckPermissionEnd()/]
+[/template]
+
+[template public generateCheckPermissionStart(form : Form)]
+[if (self.eInverse(Viewpoint)->notEmpty())]{ checkPermission("[self.eInverse(Viewpoint)->first().name/]") && ( [/if]
+[/template]
+
+[template public generateCheckPermissionEnd(form : Form)]
+[if (self.eInverse(Viewpoint)->notEmpty())])} [/if]
+[/template]

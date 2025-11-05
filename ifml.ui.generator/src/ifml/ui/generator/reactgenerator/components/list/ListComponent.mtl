@@ -1,0 +1,50 @@
+[comment encoding = UTF-8 /]
+[module ListComponent('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace')]
+
+[import ifml::ui::generator::services::Watermark/]
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::reactgenerator::components::list::ListComponentTemplates/]
+[import ifml::ui::generator::reactgenerator::components::list::ListComponentView/]
+[import ifml::ui::generator::reactgenerator::variations::listvariations::ComponentTemplates /]
+[import ifml::ui::generator::reactgenerator::variations::listvariations::ComponentView /]
+
+[**
+ * Generate the file of a List component
+ * @param listElement an IFML List object, to be transformed into a component file
+ */]
+[template public generateListComponent(listElement : List, page: ViewContainer, directoryName: String,selectedTemplate : String, isMobileFirst: Boolean, framework: String) 
+? (framework.equalsIgnoreCase('React')) post (trim())
+{
+	singularName: String = self.name.tokenize()->at(2);
+	componentName: String = singularName + self.name.selectListType();
+	dataBindings: Sequence(DataBinding) = self.getDataBindings();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents()
+}]
+[file ('src/' + directoryName + '/components/' + componentName + getFileExtension(framework), false)]
+[generateWatermark()/]
+[if self.checkWindowWithForm()]
+[self.generateFormModalComponentImport(page, selectedTemplate, framework)/]	
+[else]
+[self.generateListComponentImport(page, selectedTemplate, framework)/]
+[/if]
+const [componentName /] = ({ [for (db : DataBinding | dataBindings) separator (', ') after(',')][db.name.toCamelCase()/][/for]
+	[for (event : ViewElementEvent | events) after('\n')]
+		[if (event.outInteractionFlows->asSequence()->first().targetInteractionFlowElement.oclIsKindOf(ViewComponent))]setSelected[event.outInteractionFlows.targetInteractionFlowElement.name.toPascalCase()/]Id,[/if] 
+	[/for]
+	[if (self.checkBatchUpdateForm())]
+		handleChange,
+		itemId,
+	[/if]
+	[if (self.checkBatchUpdateForm() and self.hasCheckboxField())]
+		selectedItems,
+		setSelectedItems,
+	[/if]
+	}) => {
+  [self.generateListComponentHooks(page,selectedTemplate, isMobileFirst, framework)/]
+  [self.generateListComponentView(page,selectedTemplate, isMobileFirst, framework)/]
+};
+
+export default [componentName /];
+[/file]
+[/template]

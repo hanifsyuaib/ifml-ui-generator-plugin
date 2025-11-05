@@ -1,0 +1,124 @@
+[comment encoding = UTF-8 /]
+[module BatchUpdateComponentTemplates('http://www.eclipse.org/uml2/5.0.0/UML', 'http://www.omg.org/spec/20130218/core','http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[import ifml::ui::generator::generatorutils::Utils /]
+[import ifml::ui::generator::generatorutils::ListUtils /]
+[import ifml::ui::generator::transformations::Event /]
+[import ifml::ui::generator::transformations::Field /]
+
+[template public generateBatchUpdateComponentImport(listElement : List, selectedTemplate : String, framework: String){
+	singularName: String = self.name.tokenize()->at(2);
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+	lists: Sequence(ViewElement) = self.getLists();
+}]
+import React from "react";
+import { useNavigate, useSearchParams } from "react-router";
+[generateFieldImport(lists, selectedTemplate, false, framework)/]
+import {
+  ALLOWED_PERMISSIONS,
+  findAllowedPermission,
+} from "@/commons/constants/allowedPermission";
+import cleanFormData from "@/commons/utils/cleanFormData";
+import [singularName.toPascalCase() /][if (self.name.contains('List'))]Card[else]Table[/if] from "../components/[singularName.toPascalCase() /][if (self.name.contains('List'))]Card[else]Table[/if]"
+[for (event : ViewElementEvent | events)]
+[event.generateEventImport(framework)/]
+[/for]
+import { notifyError,notifySuccess } from "@/commons/utils/toaster";
+import * as Layouts from "@/commons/layouts";
+[/template]
+
+
+[template public generateBatchUpdateComponentHooks(listElement : List, selectedTemplate : String, isMobileFirst: Boolean, framework: String){
+	isCorrelatedWithAnotherComponent: Boolean = self.inInteractionFlows->notEmpty();
+	defaultValue: DataBinding = self.eContents(DataBinding)->first();
+	events: Sequence(ViewElementEvent) = self.getViewElementEvents();
+}]
+const { 
+  control, 
+  handleSubmit,
+} = useForm([if self.hasParameter() and listElement.parameters.annotations->isEmpty()]{ defaultValues: [defaultValue.name.toCamelCase() /] }[/if])
+[if isMobileFirst]
+	[if self.hasParameter() and self.parameters.annotations->notEmpty()]
+const ['[searchParams]'/] = useSearchParams()
+	[for (p: IFMLParameter | self.parameters->select(p | p.isType('IFMLParameter')))]
+const [p.name/] = searchParams.get('[p.name/]')
+	[/for]
+	[/if]
+[/if]
+const navigate = useNavigate()
+[if (not self.hasCheckboxField())]
+const isEmptyValue = (value) => {
+	if (typeof value === "string") {
+      return value.trim() === "";
+    }
+    if (value === null || value === undefined) {
+      return true;
+    }
+    if (typeof value === "object" && !Array.isArray(value)) {
+      return Object.values(value).some(isEmptyValue); 
+    }
+    return false;
+};
+
+const isTextInvalid = edited.some((item) => {
+    return Object.values(item).some(isEmptyValue);
+  });
+[else]
+const isCheckboxInvalid = selectedItems.length === 0;
+[/if]
+[for (event : ViewElementEvent | events) before('\n') after('\n')]
+[if event.eClass().name.contains('Submit')]
+const [event.name.toCamelCase() /] = (data) => {
+[if (not listElement.hasCheckboxField())]
+if (isTextInvalid) {
+ 	notifyError("Input teks tidak boleh kosong.");
+    return;
+}
+[else]
+if (isCheckboxInvalid) {
+	notifyError("Harus ada minimal satu item yang dipilih.");
+	return;
+}
+[/if]
+[comment]  const cleanData = cleanFormData(data)[/comment]
+  [event.outInteractionFlows.targetInteractionFlowElement.name.toCamelCase() /]({
+[comment]    ...cleanData,
+	[if isMobileFirst]
+		[if listElement.hasParameter() and listElement.parameters.annotations->notEmpty()]
+			[for (p: IFMLParameter | listElement.parameters->select(p | p.isType('IFMLParameter')))]
+	...{'[p.annotations.text /]' : [p.name /]},
+			[/for]
+	[/if]
+	[/if][/comment]
+		data: [if (not listElement.hasCheckboxField())]edited[else]selectedItems[/if]
+  })
+[let navigationPath: Bag(String) = event.getBagAction().getNavigationPath() ]
+  .then(({ data: { data } }) => {
+[if isCorrelatedWithAnotherComponent]
+	set[listElement.inInteractionFlows.sourceInteractionFlowElement.ancestors(List).name.toPascalCase()/]DataVersion(prevVersion => prevVersion +1)
+[else]
+	[if listElement.hasParameter() and listElement.parameters.annotations->isEmpty()]
+   navigate(`[if isMobileFirst]/mobile[/if][navigationPath.toString().replace('/:([a-zA-Z0-9_]+)', '/\\${' + defaultValue.name.toCamelCase() +'.' + event.getBagAction().getActionEvent().getNavFlow().getParamBinding().targetParameter.name.toCamelCase() + '}') /]`)
+	[elseif event.getBagAction().parameters->exists(x|x.eGet('direction').toString()='out')]
+		[if isMobileFirst]
+	navigate(`/mobile[navigationPath.toString().replace('/:([a-zA-Z0-9]+)', '/\\${data.' + event.getBagAction().parameters->select(x|x.eGet('direction').toString()='out')->asSequence()->first().name.toCamelCase() + '}') /]`)
+    	[else]
+    navigate(`[navigationPath.toString().replace('/:([a-zA-Z0-9]+)', '/\\${data.' + event.getBagAction().getActionEvent().getNavFlow().getParamBinding().targetParameter.name.toCamelCase() + '}') /]`)
+		[/if]
+	[elseif navigationPath->asSequence()->first().contains(':')]
+    navigate(`[if isMobileFirst]/mobile[/if][navigationPath->asSequence()->first().tokenize(':')->first()/]${[navigationPath->asSequence()->first().tokenize(':')->last()/]}`)
+	[else]
+    navigate(`[if isMobileFirst]/mobile[/if][navigationPath /]`)
+	[/if]
+	notifySuccess(`[event.getBagAction().name/] berhasil!`);
+[/if]
+  })
+  .catch((error) => {
+    console.error(error);
+    notifyError(error);
+  });
+[/let]	  
+}
+[/if]
+[/for]
+[/template]

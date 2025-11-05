@@ -1,0 +1,178 @@
+[comment encoding = UTF-8 /]
+[module ElementRetrievalUtils('http://www.eclipse.org/uml2/5.0.0/UML', 'http://eclipse.org/mylyn/reviews/core/1.0', 'http://www.omg.org/spec/20130218/core', 'http://www.omg.org/spec/20130218/ext', 'http://www.w3.org/XML/1998/namespace', 'http://amanah.cs.ui.ac.id/ifml/dop')]
+
+[query public isInType(element: InteractionFlowModelElement, typeName : String) : Boolean = self.eClass().name.contains(typeName) /]
+
+[comment] implementation of filter delta elements [/comment]
+[query public filterDataBinding(dataBindings: Sequence(DataBinding), element: InteractionFlowModelElement) : Sequence(DataBinding) =
+self
+->select(x| element.eAllContents(ModifiedDataBinding)->collect(mdb | mdb.modifies)->excludes(x))
+->select(x| element.eAllContents(RemovedDataBinding)->collect(rdb | rdb.removes)->excludes(x))
+->select(x| element.oclAsType(Delta).uses.eAllContents(AddedDataBinding) -> excludes(x))
+->select(x| not x.isInType('Removed'))
+->select(x | x.oclAsType(DataBinding).uniformResourceIdentifier->notEmpty()) /]
+[query public filterVEE(events: Sequence(ViewElementEvent), element: InteractionFlowModelElement) : Sequence(ViewElementEvent) = 
+self
+->select(x| element.eContents(ModifiedViewElementEvent)->collect(mvee | mvee.modifies)->excludes(x))
+->select(x| element.eContents(RemovedViewElementEvent)->collect(rvee | rvee.removes)->excludes(x)) /]
+[query public filterAction(actions: Sequence(IFMLAction), element: InteractionFlowModelElement) : Sequence(IFMLAction) = 
+self
+->select(x| element.eContents(ModifiedAction)->collect(ma | ma.modifies)->excludes(x))
+->select(x| element.eContents(RemovedAction)->collect(ra | ra.removes)->excludes(x)) /]
+[query public filterActionEvent(actionEvents: Sequence(ActionEvent), element: InteractionFlowModelElement) : Sequence(ActionEvent) = 
+self
+->select(x| element.eContents(ModifiedActionEvent)->collect(mae | mae.oclAsType(ModifiedActionEvent).modifies)->excludes(x))
+->select(x| element.eContents(RemovedActionEvent)->collect(rae | rae.oclAsType(RemovedActionEvent).removes)->excludes(x)) /]
+[query public filterNavFlow(navFlows: Sequence(NavigationFlow), element: InteractionFlowModelElement) : Sequence(NavigationFlow) = 
+self
+->select(x| element.eContents(ModifiedNavigationFlow)->collect(mnf | mnf.modifies)->excludes(x))
+->select(x| element.eContents(RemovedNavigationFlow)->collect(rnf | rnf.removes)->excludes(x)) /]
+[query public filterViewElement(viewElements: Sequence(ViewElement), element: InteractionFlowModelElement) : Sequence(ViewElement) = 
+self
+->select(x| element.eContents(ModifiedList)->collect(ml | ml.modifies)->excludes(x))
+->select(x| element.eContents(ModifiedDetail)->collect(md | md.modifies)->excludes(x))
+->select(x| element.eContents(ModifiedForm)->collect(mf | mf.modifies)->excludes(x))
+->select(x| element.eContents(RemovedList)->collect(rl | rl.removes)->excludes(x))
+->select(x| element.eContents(RemovedDetail)->collect(rd | rd.removes)->excludes(x))
+->select(x| element.eContents(RemovedForm)->collect(rf | rf.removes)->excludes(x))
+->select(x| element.oclAsType(Delta).uses.eAllContents(AddedList) -> excludes(x))
+->select(x| element.oclAsType(Delta).uses.eAllContents(AddedDetail) -> excludes(x))
+->select(x| not x.isInType('Removed')) /]
+[query public filterDataBinding(vc : ViewComponent) : Sequence(DataBinding) =
+self.eAllContents(DataBinding)->select(uniformResourceIdentifier->notEmpty())->collect(db | db.oclAsType(DataBinding)) /]
+[query public getVizAttrsAndFieldsCore(dataBinding: DataBinding) : Sequence(ViewComponentPart) = 
+self.eAllContents()->select(e | e.oclIsKindOf(VisualizationAttribute) or (e.oclIsKindOf(Field) and not Sequence{'Checkbox', 'Search', 'Filter'}->exists(n | e.oclAsType(Field).name.contains(n)))) /]
+[query public getVizAttrsAndFieldsDelta(dataBinding: DataBinding) : Sequence(ViewComponentPart) = 
+self.eAllContents()->select(e | (e.oclIsTypeOf(AddedVisualizationAttribute) and not e.oclIsTypeOf(RemovedVisualizationAttribute)) or 
+		(e.oclIsTypeOf(AddedSimpleField) or e.oclIsTypeOf(AddedSelectionField)) and not Sequence{'Checkbox', 'Search', 'Filter'}->exists(n | e.oclAsType(Field).name.contains(n))) /]
+
+[comment] implementation of Added Feature [/comment]
+[query public isAddedFeature(element: InteractionFlowModelElement) : Boolean = self.annotations->notEmpty() and self.annotations->asSequence()->first().text.equalsIgnoreCase('AddedFeature') /]
+
+[query public getAddedFeatureSimpleFields(vc: ViewComponent, modifiedElements: OrderedSet(ViewComponent)) : Sequence(SimpleField) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementSimpleFields(x, x.eContainer(ViewContainer).eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureElementSimpleFields(modifiedElement: InteractionFlowModelElement, container: InteractionFlowModelElement) : Sequence(SimpleField) =
+if container.isAddedFeature() then Sequence { modifiedElement.eAllContents(AddedSimpleField) }->flatten() else Sequence{} endif
+/]
+
+[query public getAddedFeatureSelectionFields(vc: ViewComponent, modifiedElements: OrderedSet(ViewComponent)) : Sequence(SelectionField) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementSelectionFields(x, x.eContainer(ViewContainer).eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureElementSelectionFields(modifiedElement: InteractionFlowModelElement, container: InteractionFlowModelElement) : Sequence(SelectionField) =
+if container.isAddedFeature() then Sequence { modifiedElement.eAllContents(AddedSelectionField) }->flatten() else Sequence{} endif
+/]
+
+[query public getAddedFeatureVizAttrs(db: DataBinding, modifiedElements: OrderedSet(ModifiedDataBinding)) : Sequence(VisualizationAttribute) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementVizAttrs(x, x.eContainer(ViewContainer).eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureElementVizAttrs(modifiedElement: InteractionFlowModelElement, container: InteractionFlowModelElement) : Sequence(VisualizationAttribute) =
+if container.isAddedFeature() then Sequence { modifiedElement.eAllContents(AddedVisualizationAttribute) }->flatten() else Sequence{} endif
+/]
+
+[query public getAddedFeatureDataBindings(viewCont: ViewContainer, modifiedElements: OrderedSet(ModifiedViewContainer)) : Sequence(DataBinding) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementDataBindings(x, x.eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureDataBindings(vc: ViewComponent, modifiedElements: OrderedSet(ViewComponent)) : Sequence(DataBinding) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementDataBindings(x, x.eContainer(ViewContainer).eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureElementDataBindings(modifiedElement: InteractionFlowModelElement, container: InteractionFlowModelElement) : Sequence(DataBinding) =
+if container.isAddedFeature() then Sequence { modifiedElement.eAllContents(AddedDataBinding) }->flatten() else Sequence{} endif
+/]
+
+[query public getAddedFeatureVEE(viewCont: ViewContainer, modifiedElements: OrderedSet(ModifiedViewContainer)) : Sequence(ViewElementEvent) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementVEE(x, x.eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureVEE(window: IFMLWindow, modifiedElements: OrderedSet(ModifiedViewContainer)) : Sequence(ViewElementEvent) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementVEE(x, x.eContainer(ViewContainer).eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureVEE(vc: ViewComponent, modifiedElements: OrderedSet(ViewComponent)) : Sequence(ViewElementEvent) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementVEE(x, x.eContainer(ViewContainer).eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureElementVEE(modifiedElement: InteractionFlowModelElement, container: InteractionFlowModelElement) : Sequence(ViewElementEvent) =
+if container.isAddedFeature() then Sequence { 
+	modifiedElement.eContents(AddedViewElementEvent),
+	modifiedElement.eContents(OnSubmitEvent),
+	modifiedElement.eContents(OnSelectEvent) 
+}->flatten() else Sequence{} endif
+/]
+
+[query public getAddedFeatureAction(element: InteractionFlowModelElement) : Sequence(IFMLAction) =
+if element.oclIsKindOf(ModuleDefinition) then getAddedFeatureAction(self.eInverse(DeltaModuleDefinition))
+else if element.oclIsKindOf(ViewContainer) then getAddedFeatureAction(self.eInverse(Delta))
+else Sequence{} endif endif
+/]
+[query public getAddedFeatureAction(modifiedElements: OrderedSet(InteractionFlowModelElement)) : Sequence(IFMLAction) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementAction(x, x))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureElementAction(modifiedElement: InteractionFlowModelElement, container: InteractionFlowModelElement) : Sequence(IFMLAction) =
+if container.isAddedFeature() then Sequence { modifiedElement.eContents(AddedAction) }->flatten() else Sequence{} endif
+/]
+
+[query public getAddedFeatureActionEvent(action: IFMLAction, modifiedElements: OrderedSet(ModifiedAction)) : Sequence(ActionEvent) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementActionEvent(x, x.eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureElementActionEvent(modifiedElement: IFMLAction, container: InteractionFlowModelElement) : Sequence(ActionEvent) =
+if container.isAddedFeature() then modifiedElement.actionEvents->asSequence() else Sequence{} endif
+/]
+
+[query public getAddedFeatureViewElements(element: InteractionFlowModelElement, modifiedElements: OrderedSet(ModifiedViewContainer)) : Sequence(ViewElement) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | 
+	if x.eContainer(InteractionFlowModelElement).isAddedFeature() then
+		Sequence { x.eContents(ViewElement)->select(ve | ve.isInType('Added')) }->flatten()
+	else Sequence{} endif
+	)->flatten()
+else Sequence{} endif
+/]
+
+[query public getAddedFeatureParameter(viewCont: ViewContainer, modifiedElements: OrderedSet(ModifiedViewContainer)) : Sequence(IFMLParameter) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementParameter(x, x.eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureParameter(vc: ViewComponent, modifiedElements: OrderedSet(ViewComponent)) : Sequence(IFMLParameter) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementParameter(x, x.eContainer(ViewContainer).eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureElementParameter(modifiedElement: InteractionFlowElement, container: InteractionFlowModelElement) : Sequence(IFMLParameter) =
+if container.isAddedFeature() then modifiedElement.parameters->asSequence() else Sequence{} endif
+/]
+[query public getAddedFeatureParameter(db: DataBinding, modifiedElements: OrderedSet(DataBinding)) : Sequence(IFMLParameter) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | 
+	if x.eContainer(ViewContainer).eContainer(InteractionFlowModelElement).isAddedFeature() then 
+		x.eAllContents(IFMLParameter)->asSequence() 
+	else Sequence{} endif)->flatten()
+else Sequence{} endif
+/]
+
+[query public getAddedFeatureVizAttrsAndFields(db: DataBinding, modifiedElements: OrderedSet(ModifiedDataBinding)) : Sequence(VisualizationAttribute) =
+if modifiedElements->notEmpty() then
+	modifiedElements->collect(x | getAddedFeatureElementVizAttrsAndFields(x, x.eContainer(ViewContainer).eContainer(InteractionFlowModelElement)))->flatten()
+else Sequence{} endif
+/]
+[query public getAddedFeatureElementVizAttrsAndFields(modifiedElement: InteractionFlowModelElement, container: InteractionFlowModelElement) : Sequence(VisualizationAttribute) =
+if container.isAddedFeature() then getVizAttrsAndFieldsDelta(modifiedElement.oclAsType(ModifiedDataBinding)) else Sequence{} endif
+/]
