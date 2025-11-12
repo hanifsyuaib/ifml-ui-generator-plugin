@@ -6,11 +6,17 @@
 [import ifml::ui::generator::services::PortParser /]
 [import ifml::ui::generator::reactgenerator::variations::EventVariations /]
 
+[query public isNavigationButton(eventName: String): Boolean = 
+    let keywords: Sequence(String) = Sequence{'kembali', 'back', 'return', 'previous'}
+    in keywords->exists(keyword | eventName.toLower().contains(keyword))
+/]
+
 [template public generateButton(event : ViewElementEvent,selectedTemplate : String, isMobileFirst: Boolean){
   target : InteractionFlowElement = event.getNavFlow().targetInteractionFlowElement;
+  isNavButton: Boolean = isNavigationButton(event.name);
 }]
 <Link to={`[if isMobileFirst]/mobile[/if][target.parseLink()/]`}>
-	<Button id="[event.id /]" variant=[if (event.name.contains('Kembali'))]"secondary"[else]"primary"[/if]>
+	<Button id="[event.id /]" variant=[if (isNavButton)]"secondary"[else]"primary"[/if]>
 	  [event.name /]	
 	</Button>
 </Link>
@@ -150,20 +156,21 @@ checkPermission("[event.eInverse(Viewpoint)->first().name/]") && [if event.isCon
 [/if]
 [/template]
 
-[template public generateVCOnClickButton(event : ViewElementEvent, isMobileFirst: Boolean)] [comment]previously generateMenuButton [/comment]
-[let target: InteractionFlowElement = event.getNavFlow().targetInteractionFlowElement]
+[template public generateVCOnClickButton(event : ViewElementEvent, isMobileFirst: Boolean){
+  target : InteractionFlowElement = event.getNavFlow().targetInteractionFlowElement;
+  isNavButton: Boolean = isNavigationButton(event.name);
+}] [comment]previously generateMenuButton [/comment]
 [if target.oclIsKindOf(IFMLAction)]
 <Button id="[event.id /]" className="[if not isMobileFirst]mt-2 sm:[/if]mt-0" variant="[if isMobileFirst]secondary[else]primary[/if]" onClick={[if isMobileFirst][target.name.toCamelCase() /][else][event.name.toLower() /][/if]}>[event.name /]</Button>
 [else]
 [let isDetail : Boolean = event.siblings(InteractionFlowModelElement)->exists(s | s.isInType('Detail'))]
 <Link to={`[if isMobileFirst]/mobile[/if][target.parseLink(event.getNavFlow())/][if (isMobileFirst)]`}[if (isDetail)]className="flex-grow"[/if]>[else]`}>[/if]
-	<Button id="[event.id /]" className="[if (event.name.contains('Kembali'))]p-4[else]p-2[/if][if (isDetail)] w-full[/if]" variant=[if (event.name.contains('Kembali'))]"secondary"[else]"primary"[/if]>
+	<Button id="[event.id /]" className="[if (isNavButton)]p-4[else]p-2[/if][if (isDetail)] w-full[/if]" variant=[if (isNavButton)]"secondary"[else]"primary"[/if]>
 	  [event.name /]
 	</Button>
 [/let]
 </Link>
 [/if]
-[/let]
 [/template]
 
 [template protected generateListOnClickButton(event : ViewElementEvent, itemName : String, isMobileFirst : Boolean){
